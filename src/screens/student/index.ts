@@ -1,0 +1,8 @@
+export { default as StudentDashboard } from './StudentDashboard'
+export { default as ProfileScreen } from './ProfileScreen'
+export { default as EditProfileScreen } from './EditProfileScreen'
+export { default as ConcessionForm } from './ConcessionForm'
+export { default as DigitalIDCard } from './DigitalIDCard'
+export { default as EventsScreen } from './EventsScreen'
+export { default as ConcessionsListScreen } from './ConcessionsListScreen'
+export { default as NoticesScreen } from './NoticesScreen'
