@@ -9,6 +9,9 @@ import { useAuthStore } from '../context/useAuthStore'
 import { WelcomeScreen, StudentLoginScreen, AdminLoginScreen } from '../screens/auth'
 import { StudentDashboard, ProfileScreen, EditProfileScreen, ConcessionForm, DigitalIDCard, EventsScreen, ConcessionsListScreen, NoticesScreen } from '../screens/student'
 import { AdminDashboard, EventManagementScreen, NoticeManagementScreen } from '../screens/admin'
+import FAQScreen from '../screens/student/Faqscreen'
+import ContactSupportScreen from '../screens/student/Contactsupportscreen'
+import AppearanceScreen from '../screens/student/Appearancescreen'
 import { colors, borderRadius, spacing } from '../constants/theme'
 
 const Stack = createStackNavigator()
@@ -133,41 +136,48 @@ export default function AppNavigator() {
                         <Stack.Screen
                             name="ConcessionForm"
                             component={ConcessionForm}
-                            options={{
-                                headerShown: false,
-                                presentation: 'modal',
-                            }}
+                            options={{ headerShown: false, presentation: 'modal' }}
                         />
                         <Stack.Screen
                             name="DigitalIDCard"
                             component={DigitalIDCard}
-                            options={{
-                                headerShown: false,
-                                presentation: 'modal',
-                            }}
+                            options={{ headerShown: false, presentation: 'modal' }}
                         />
                         <Stack.Screen
                             name="Events"
                             component={EventsScreen}
-                            options={{
-                                headerShown: false,
-                            }}
+                            options={{ headerShown: false }}
                         />
                         <Stack.Screen
                             name="ConcessionsList"
                             component={ConcessionsListScreen}
-                            options={{
-                                headerShown: false,
-                            }}
+                            options={{ headerShown: false }}
                         />
                         <Stack.Screen
                             name="Notices"
                             component={NoticesScreen}
-                            options={{
-                                headerShown: false,
-                            }}
+                            options={{ headerShown: false }}
                         />
-                        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+                        <Stack.Screen
+                            name="EditProfile"
+                            component={EditProfileScreen}
+                            options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                            name="FAQScreen"
+                            component={FAQScreen}
+                            options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                            name="ContactSupportScreen"
+                            component={ContactSupportScreen}
+                            options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                            name="AppearanceScreen"
+                            component={AppearanceScreen}
+                            options={{ headerShown: false }}
+                        />
                     </>
                 )}
             </Stack.Navigator>
