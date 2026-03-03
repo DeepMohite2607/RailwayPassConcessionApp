@@ -107,7 +107,7 @@ export default function NoticeManagementScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <MaterialCommunityIcons name="arrow-left" size={24} color={colors.textPrimary} />
+                    <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
                 <Title style={styles.headerTitle}>Manage Notices</Title>
                 <View style={{ width: 24 }} />
@@ -259,10 +259,11 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: colors.textPrimary,
+        color: '#FFFFFF',
     },
     content: {
         flex: 1,
+        minHeight: 0,
     },
     scrollContent: {
         padding: spacing.lg,
@@ -272,6 +273,8 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
         borderRadius: borderRadius.lg,
         marginBottom: spacing.xl,
+        borderWidth: 1,
+        borderColor: colors.purpleBorder,
         elevation: 4,
     },
     formTitle: {
@@ -328,6 +331,8 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
         borderRadius: borderRadius.md,
         marginBottom: spacing.sm,
+        borderWidth: 1,
+        borderColor: colors.purpleBorder,
     },
     noticeCardContent: {
         flexDirection: 'row',

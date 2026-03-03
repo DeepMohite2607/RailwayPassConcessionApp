@@ -1,43 +1,49 @@
 import { DefaultTheme } from 'react-native-paper'
 
-// Modern, vibrant color palette
+// Premium White & Purple Color Palette
 export const colors = {
-    // Primary gradient colors
-    primaryDark: '#1a1a2e',
-    primary: '#16213e',
-    primaryLight: '#0f3460',
+    // Primary purple gradient colors
+    primaryDark: '#4A1A8A',
+    primary: '#6C3CE0',
+    primaryLight: '#8B5CF6',
 
     // Accent colors
-    accent: '#e94560',
-    accentLight: '#ff6b6b',
+    accent: '#7C3AED',
+    accentLight: '#A78BFA',
 
     // Semantic colors
-    success: '#00c853',
-    successLight: '#69f0ae',
-    warning: '#ffab00',
-    warningLight: '#ffd740',
-    error: '#ff1744',
-    errorLight: '#ff8a80',
+    success: '#10B981',
+    successLight: '#6EE7B7',
+    warning: '#F59E0B',
+    warningLight: '#FCD34D',
+    error: '#EF4444',
+    errorLight: '#FCA5A5',
 
-    // Neutral colors
-    background: '#0a0a0f',
-    surface: '#16161e',
-    surfaceLight: '#1e1e2a',
-    card: '#1a1a2e',
+    // Neutral colors — light/white theme
+    background: '#F8F7FF',
+    surface: '#FFFFFF',
+    surfaceLight: '#F3F0FF',
+    card: '#FFFFFF',
 
-    // Text colors
-    textPrimary: '#ffffff',
-    textSecondary: '#a0a0b0',
-    textMuted: '#6c6c7c',
+    // Text colors — dark on light
+    textPrimary: '#1E1B4B',
+    textSecondary: '#6B7280',
+    textMuted: '#9CA3AF',
+
+    // Special purple tints
+    purpleTint: 'rgba(124, 58, 237, 0.08)',
+    purpleBorder: 'rgba(124, 58, 237, 0.15)',
+    purpleGlow: 'rgba(124, 58, 237, 0.25)',
 
     // Gradients (for reference)
-    gradientStart: '#e94560',
-    gradientEnd: '#0f3460',
+    gradientStart: '#7C3AED',
+    gradientMid: '#6C3CE0',
+    gradientEnd: '#4A1A8A',
 }
 
 export const theme = {
     ...DefaultTheme,
-    dark: true,
+    dark: false,
     colors: {
         ...DefaultTheme.colors,
         primary: colors.accent,
@@ -53,9 +59,11 @@ export const theme = {
 
 // Gradient presets
 export const gradients = {
-    primary: [colors.accent, colors.primaryLight],
+    primary: [colors.accent, colors.primaryDark],
     success: [colors.success, colors.successLight],
     surface: [colors.surface, colors.surfaceLight],
+    purple: [colors.primaryLight, colors.primaryDark],
+    card: ['#FFFFFF', '#F8F7FF'],
 }
 
 // Spacing system

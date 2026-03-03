@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
-import { View, StyleSheet, ScrollView, Alert, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native'
-import { Text, TextInput, Button, Title, Avatar, Snackbar } from 'react-native-paper'
+import React, { useState, useRef, useEffect } from 'react'
+import { View, StyleSheet, ScrollView, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, Animated } from 'react-native'
+import { Text, TextInput, Snackbar } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { supabase } from '../../services/supabase'
@@ -19,6 +19,24 @@ export default function EditProfileScreen() {
     const [department, setDepartment] = useState(profile?.department || '')
     const [year, setYear] = useState(profile?.year || '')
     const [homeAddress, setHomeAddress] = useState(profile?.home_address || '')
+
+    const headerFade = useRef(new Animated.Value(0)).current
+    const headerSlide = useRef(new Animated.Value(-30)).current
+    const formFade = useRef(new Animated.Value(0)).current
+    const formSlide = useRef(new Animated.Value(40)).current
+
+    useEffect(() => {
+        Animated.stagger(200, [
+            Animated.parallel([
+                Animated.timing(headerFade, { toValue: 1, duration: 600, useNativeDriver: true }),
+                Animated.spring(headerSlide, { toValue: 0, friction: 8, useNativeDriver: true }),
+            ]),
+            Animated.parallel([
+                Animated.timing(formFade, { toValue: 1, duration: 500, useNativeDriver: true }),
+                Animated.spring(formSlide, { toValue: 0, friction: 7, useNativeDriver: true }),
+            ]),
+        ]).start()
+    }, [])
 
     async function handleUpdate() {
         if (!fullName || !rollNumber || !department || !year || !homeAddress) {
@@ -39,18 +57,10 @@ export default function EditProfileScreen() {
                 })
                 .eq('id', user?.id)
 
-            if (error) {
-                console.error('Supabase update error:', error)
-                throw error
-            }
-
-            // Correctly refresh the global profile state
+            if (error) throw error
             await refreshProfile()
-
             setToastVisible(true)
-            setTimeout(() => {
-                navigation.goBack()
-            }, 1500)
+            setTimeout(() => navigation.goBack(), 1500)
         } catch (e: any) {
             Alert.alert('Update Failed', e.message)
         } finally {
@@ -58,95 +68,163 @@ export default function EditProfileScreen() {
         }
     }
 
+    const getInitials = (name: string) => {
+        return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'U'
+    }
+
     return (
         <View style={styles.container}>
-            <LinearGradient colors={[colors.primaryDark, colors.primary]} style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
-                </TouchableOpacity>
-                <Title style={styles.headerTitle}>Edit Profile</Title>
-                <View style={{ width: 24 }} />
-            </LinearGradient>
+            {/* Header */}
+            <View style={styles.headerWrap}>
+                <LinearGradient
+                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                    style={styles.header}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0.5, y: 1 }}
+                >
+                    <View style={styles.headerDecor1} />
+                    <View style={styles.headerDecor2} />
+
+                    <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
+                        <View style={styles.headerRow}>
+                            <TouchableOpacity onPress={() => navigation.goBack()}>
+                                <View style={styles.backCircle}>
+                                    <MaterialCommunityIcons name="arrow-left" size={20} color="#FFFFFF" />
+                                </View>
+                            </TouchableOpacity>
+                            <View style={styles.headerCenter}>
+                                <Text style={styles.headerTitle}>Edit Profile</Text>
+                                <Text style={styles.headerSubtitle}>Update your information</Text>
+                            </View>
+                            <View style={{ width: 40 }} />
+                        </View>
+
+                        {/* Avatar */}
+                        <View style={styles.avatarRow}>
+                            <LinearGradient
+                                colors={[colors.accent, colors.primaryLight]}
+                                style={styles.avatar}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                            >
+                                <Text style={styles.avatarText}>{getInitials(fullName)}</Text>
+                            </LinearGradient>
+                            <Text style={styles.emailText}>{user?.email}</Text>
+                        </View>
+                    </Animated.View>
+                </LinearGradient>
+            </View>
 
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-                <ScrollView contentContainerStyle={styles.scrollContent}>
-                    <View style={styles.avatarContainer}>
-                        <Avatar.Text
-                            size={80}
-                            label={(fullName || 'U').charAt(0).toUpperCase()}
-                            style={styles.avatar}
-                        />
-                        <Text style={styles.emailText}>{user?.email}</Text>
-                    </View>
-
-                    <TextInput
-                        label="Full Name"
-                        value={fullName}
-                        onChangeText={setFullName}
-                        mode="outlined"
-                        style={styles.input}
-                        outlineColor={colors.surfaceLight}
-                        activeOutlineColor={colors.accent}
-                    />
-                    <View style={styles.row}>
-                        <TextInput
-                            label="ID Number"
-                            value={rollNumber}
-                            onChangeText={setRollNumber}
-                            mode="outlined"
-                            style={[styles.input, { flex: 1, marginRight: 8 }]}
-                            outlineColor={colors.surfaceLight}
-                            activeOutlineColor={colors.accent}
-                        />
-                        <TextInput
-                            label="Year"
-                            value={year}
-                            onChangeText={setYear}
-                            mode="outlined"
-                            style={[styles.input, { flex: 1 }]}
-                            outlineColor={colors.surfaceLight}
-                            activeOutlineColor={colors.accent}
-                        />
-                    </View>
-                    <TextInput
-                        label="Department"
-                        value={department}
-                        onChangeText={setDepartment}
-                        mode="outlined"
-                        style={styles.input}
-                        outlineColor={colors.surfaceLight}
-                        activeOutlineColor={colors.accent}
-                    />
-                    <TextInput
-                        label="Home Address"
-                        value={homeAddress}
-                        onChangeText={setHomeAddress}
-                        mode="outlined"
-                        multiline
-                        numberOfLines={3}
-                        style={styles.input}
-                        outlineColor={colors.surfaceLight}
-                        activeOutlineColor={colors.accent}
-                    />
-
-                    <Button
-                        mode="contained"
-                        onPress={handleUpdate}
-                        loading={loading}
-                        disabled={loading}
-                        style={styles.button}
-                        buttonColor={colors.accent}
+                <Animated.View style={{ flex: 1, opacity: formFade, transform: [{ translateY: formSlide }] }}>
+                    <ScrollView
+                        contentContainerStyle={styles.scrollContent}
+                        showsVerticalScrollIndicator={false}
+                        style={styles.content}
                     >
-                        Save Changes
-                    </Button>
-                </ScrollView>
+                        {/* Form Fields */}
+                        <View style={styles.formCard}>
+                            <View style={styles.fieldHeader}>
+                                <MaterialCommunityIcons name="account" size={18} color={colors.accent} />
+                                <Text style={styles.fieldHeaderText}>Personal Details</Text>
+                            </View>
+
+                            <TextInput
+                                label="Full Name"
+                                value={fullName}
+                                onChangeText={setFullName}
+                                mode="outlined"
+                                style={styles.input}
+                                outlineColor={colors.purpleBorder}
+                                activeOutlineColor={colors.accent}
+                                textColor={colors.textPrimary}
+                                left={<TextInput.Icon icon="account" color={colors.textMuted} />}
+                                theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                            />
+                            <View style={styles.row}>
+                                <TextInput
+                                    label="ID Number"
+                                    value={rollNumber}
+                                    onChangeText={setRollNumber}
+                                    mode="outlined"
+                                    style={[styles.input, { flex: 1, marginRight: 8 }]}
+                                    outlineColor={colors.purpleBorder}
+                                    activeOutlineColor={colors.accent}
+                                    textColor={colors.textPrimary}
+                                    theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                                />
+                                <TextInput
+                                    label="Year"
+                                    value={year}
+                                    onChangeText={setYear}
+                                    mode="outlined"
+                                    style={[styles.input, { flex: 1 }]}
+                                    outlineColor={colors.purpleBorder}
+                                    activeOutlineColor={colors.accent}
+                                    textColor={colors.textPrimary}
+                                    theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                                />
+                            </View>
+                            <TextInput
+                                label="Department"
+                                value={department}
+                                onChangeText={setDepartment}
+                                mode="outlined"
+                                style={styles.input}
+                                outlineColor={colors.purpleBorder}
+                                activeOutlineColor={colors.accent}
+                                textColor={colors.textPrimary}
+                                left={<TextInput.Icon icon="school" color={colors.textMuted} />}
+                                theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                            />
+                            <TextInput
+                                label="Home Address"
+                                value={homeAddress}
+                                onChangeText={setHomeAddress}
+                                mode="outlined"
+                                multiline
+                                numberOfLines={3}
+                                style={styles.input}
+                                outlineColor={colors.purpleBorder}
+                                activeOutlineColor={colors.accent}
+                                textColor={colors.textPrimary}
+                                left={<TextInput.Icon icon="home" color={colors.textMuted} />}
+                                theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                            />
+                        </View>
+
+                        {/* Save Button */}
+                        <TouchableOpacity
+                            onPress={handleUpdate}
+                            disabled={loading}
+                            activeOpacity={0.85}
+                            style={styles.submitWrap}
+                        >
+                            <LinearGradient
+                                colors={loading ? [colors.textMuted, colors.textMuted] : [colors.accent, colors.primaryDark]}
+                                style={styles.submitButton}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                            >
+                                {loading ? (
+                                    <Text style={styles.submitText}>Saving...</Text>
+                                ) : (
+                                    <>
+                                        <MaterialCommunityIcons name="content-save-check" size={20} color="#fff" />
+                                        <Text style={styles.submitText}>Save Changes</Text>
+                                    </>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
+                    </ScrollView>
+                </Animated.View>
             </KeyboardAvoidingView>
 
             <Snackbar
                 visible={toastVisible}
                 onDismiss={() => setToastVisible(false)}
                 duration={2000}
-                style={[styles.snackbar, { backgroundColor: colors.success }]}
+                style={styles.snackbar}
             >
                 Profile updated successfully!
             </Snackbar>
@@ -156,71 +234,88 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
-        backgroundColor: colors.background,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingTop: 60,
-        paddingBottom: 20,
-        paddingHorizontal: spacing.lg,
-    },
-    headerTitle: {
-        color: '#fff',
-        fontSize: 20,
-        fontWeight: 'bold',
-    },
-    backButton: {
-        padding: 4,
-    },
-    scrollContent: {
-        padding: spacing.lg,
-    },
-    avatarContainer: {
-        alignItems: 'center',
-        marginBottom: spacing.xl,
-    },
-    avatar: {
-        backgroundColor: colors.accent,
-        marginBottom: spacing.sm,
-    },
-    emailText: {
-        color: colors.textSecondary,
-        fontSize: 14,
-    },
-    formCard: {
-        backgroundColor: colors.surface,
-        borderRadius: borderRadius.xl,
-        padding: spacing.lg,
+        flex: 1, backgroundColor: colors.background,
         ...Platform.select({
-            web: {
-                boxShadow: '0 10px 20px rgba(0,0,0,0.3)',
-            },
-            default: {
-                elevation: 10,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.3,
-                shadowRadius: 20,
-            }
-        })
+            web: { height: '100vh' as any, overflow: 'hidden' as any },
+            default: {},
+        }),
     },
-    input: {
-        marginBottom: spacing.md,
-        backgroundColor: colors.surface,
+
+    // Header
+    headerWrap: { flexShrink: 0 },
+    header: {
+        paddingTop: Platform.OS === 'web' ? 24 : 56,
+        paddingHorizontal: spacing.lg, paddingBottom: spacing.lg,
+        borderBottomLeftRadius: borderRadius.xxxl,
+        borderBottomRightRadius: borderRadius.xxxl,
+        overflow: 'hidden',
     },
-    row: {
-        flexDirection: 'row',
+    headerDecor1: {
+        position: 'absolute', top: -40, right: -30,
+        width: 160, height: 160, borderRadius: 80,
+        backgroundColor: 'rgba(255,255,255,0.06)',
     },
-    button: {
-        marginTop: spacing.lg,
-        paddingVertical: 6,
-        borderRadius: borderRadius.md,
+    headerDecor2: {
+        position: 'absolute', bottom: 20, left: -40,
+        width: 120, height: 120, borderRadius: 60,
+        backgroundColor: 'rgba(255,255,255,0.04)',
     },
-    snackbar: {
-        backgroundColor: colors.success,
-        marginBottom: spacing.lg,
+    headerRow: {
+        flexDirection: 'row', alignItems: 'center',
+        justifyContent: 'space-between', marginBottom: spacing.lg,
     },
+    backCircle: {
+        width: 40, height: 40, borderRadius: 20,
+        backgroundColor: 'rgba(255,255,255,0.12)',
+        justifyContent: 'center', alignItems: 'center',
+        borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)',
+    },
+    headerCenter: { alignItems: 'center' },
+    headerTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
+    headerSubtitle: { fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
+
+    avatarRow: { alignItems: 'center' },
+    avatar: {
+        width: 72, height: 72, borderRadius: 24,
+        justifyContent: 'center', alignItems: 'center',
+        marginBottom: spacing.sm,
+        borderWidth: 3, borderColor: 'rgba(255,255,255,0.2)',
+    },
+    avatarText: { fontSize: 28, fontWeight: '800', color: '#FFFFFF' },
+    emailText: { color: 'rgba(255,255,255,0.6)', fontSize: 13 },
+
+    // Content
+    content: {
+        flex: 1, minHeight: 0,
+        ...Platform.select({ web: { overflow: 'auto' as any }, default: {} }),
+    },
+    scrollContent: { padding: spacing.lg, paddingBottom: 100 },
+
+    // Form
+    formCard: {
+        backgroundColor: colors.surface, borderRadius: borderRadius.xl,
+        padding: spacing.lg, borderWidth: 1, borderColor: colors.purpleBorder,
+        ...Platform.select({
+            web: { boxShadow: '0 2px 16px rgba(124,58,237,0.06)' } as any,
+            default: { elevation: 3, shadowColor: colors.accent, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+        }),
+    },
+    fieldHeader: {
+        flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md,
+    },
+    fieldHeaderText: {
+        fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginLeft: spacing.sm,
+    },
+    input: { marginBottom: spacing.md, backgroundColor: colors.surfaceLight },
+    row: { flexDirection: 'row' },
+
+    // Submit
+    submitWrap: { marginTop: spacing.xl, borderRadius: borderRadius.lg, overflow: 'hidden' },
+    submitButton: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        paddingVertical: 16,
+    },
+    submitText: { fontSize: 16, fontWeight: '700', color: '#fff', marginLeft: spacing.sm },
+
+    snackbar: { backgroundColor: colors.success, marginBottom: spacing.lg },
 })

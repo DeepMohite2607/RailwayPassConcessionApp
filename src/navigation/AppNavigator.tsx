@@ -57,7 +57,7 @@ function StudentTabs() {
                     paddingBottom: 10,
                     paddingTop: 10,
                     ...(Platform.OS === 'web' ? {
-                        boxShadow: '0 -5px 10px rgba(0,0,0,0.3)',
+                        boxShadow: '0 -5px 10px rgba(124,58,237,0.1)',
                     } : {
                         elevation: 20,
                         shadowColor: '#000',
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
         width: 100,
         height: 100,
         borderRadius: 30,
-        backgroundColor: 'rgba(233, 69, 96, 0.2)',
+        backgroundColor: colors.purpleTint,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 20,
@@ -197,10 +197,10 @@ const styles = StyleSheet.create({
     loadingTitle: {
         fontSize: 28,
         fontWeight: 'bold',
-        color: colors.textPrimary,
+        color: '#FFFFFF',
     },
     activeTabIcon: {
-        backgroundColor: 'rgba(233, 69, 96, 0.15)',
+        backgroundColor: colors.purpleTint,
         paddingHorizontal: 16,
         paddingVertical: 6,
         borderRadius: 20,

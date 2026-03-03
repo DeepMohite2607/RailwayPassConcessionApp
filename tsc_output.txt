@@ -1,0 +1,1 @@
+﻿src/screens/admin/IDScannerScreen.native.tsx(4,50): error TS2307: Cannot find module 'expo-camera' or its corresponding type declarations.

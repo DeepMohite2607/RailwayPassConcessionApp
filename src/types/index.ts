@@ -23,7 +23,7 @@ export interface Concession {
     last_pass_id?: string;
     last_pass_start_date?: string;
     last_pass_end_date?: string;
-    status: 'pending' | 'approved' | 'rejected';
+    status: 'pending' | 'approved' | 'rejected' | 'collected';
     remarks?: string;
     collection_room?: string;
     created_at: string;

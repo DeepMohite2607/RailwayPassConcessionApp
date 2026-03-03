@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { View, StyleSheet, Alert, KeyboardAvoidingView, Platform, Dimensions, StatusBar, ScrollView, TouchableOpacity } from 'react-native'
+import React, { useState, useEffect, useRef } from 'react'
+import { View, StyleSheet, Alert, KeyboardAvoidingView, Platform, Dimensions, StatusBar, ScrollView, TouchableOpacity, Animated } from 'react-native'
 import { Text, TextInput, Button, Title, Snackbar } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
@@ -27,6 +27,19 @@ export default function StudentLoginScreen() {
     const [department, setDepartment] = useState('')
     const [year, setYear] = useState('')
     const [homeAddress, setHomeAddress] = useState('')
+
+    // Animations
+    const fadeIn = useRef(new Animated.Value(0)).current
+    const slideUp = useRef(new Animated.Value(40)).current
+    const cardScale = useRef(new Animated.Value(0.95)).current
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeIn, { toValue: 1, duration: 600, useNativeDriver: true }),
+            Animated.spring(slideUp, { toValue: 0, friction: 8, useNativeDriver: true }),
+            Animated.spring(cardScale, { toValue: 1, friction: 8, useNativeDriver: true }),
+        ]).start()
+    }, [])
 
     async function handleAuth() {
         if (!isSupabaseConfigured) {
@@ -114,33 +127,40 @@ export default function StudentLoginScreen() {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" />
-            <LinearGradient
-                colors={[colors.primaryDark, colors.primary]}
-                style={StyleSheet.absoluteFill}
-            />
+            <StatusBar barStyle="dark-content" />
+
+            {/* Decorative background */}
+            <View style={styles.bgCircle1} />
+            <View style={styles.bgCircle2} />
 
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.content}
             >
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <MaterialCommunityIcons name="arrow-left" size={28} color={colors.textPrimary} />
+                    <View style={styles.backCircle}>
+                        <MaterialCommunityIcons name="arrow-left" size={22} color={colors.accent} />
+                    </View>
                 </TouchableOpacity>
 
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingBottom: 40 }}
                 >
-                    <View style={styles.logoSection}>
-                        <View style={styles.logoContainer}>
-                            <MaterialCommunityIcons name="school" size={48} color={colors.accent} />
-                        </View>
+                    <Animated.View style={[styles.logoSection, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
+                        <LinearGradient
+                            colors={[colors.primary, colors.primaryDark]}
+                            style={styles.logoContainer}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                        >
+                            <MaterialCommunityIcons name="school" size={40} color="#FFFFFF" />
+                        </LinearGradient>
                         <Title style={styles.appTitle}>PVPPCOE Student</Title>
                         <Text style={styles.tagline}>Railway Concession Portal</Text>
-                    </View>
+                    </Animated.View>
 
-                    <View style={styles.formContainer}>
+                    <Animated.View style={[styles.formContainer, { opacity: fadeIn, transform: [{ scale: cardScale }] }]}>
                         <View style={styles.formCard}>
                             <Text style={styles.formTitle}>{isLogin ? 'Student Login' : 'Create Account'}</Text>
                             <Text style={styles.formSubtitle}>
@@ -156,6 +176,9 @@ export default function StudentLoginScreen() {
                                         style={styles.input}
                                         mode="outlined"
                                         left={<TextInput.Icon icon="account" color={colors.textMuted} />}
+                                        outlineColor={colors.purpleBorder}
+                                        activeOutlineColor={colors.accent}
+                                        textColor={colors.textPrimary}
                                         theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                                     />
                                     <View style={styles.row}>
@@ -165,6 +188,9 @@ export default function StudentLoginScreen() {
                                             onChangeText={setRollNumber}
                                             style={[styles.input, { flex: 1, marginRight: 8 }]}
                                             mode="outlined"
+                                            outlineColor={colors.purpleBorder}
+                                            activeOutlineColor={colors.accent}
+                                            textColor={colors.textPrimary}
                                             theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                                         />
                                         <TextInput
@@ -174,6 +200,9 @@ export default function StudentLoginScreen() {
                                             style={[styles.input, { flex: 1 }]}
                                             mode="outlined"
                                             placeholder="e.g. 2nd"
+                                            outlineColor={colors.purpleBorder}
+                                            activeOutlineColor={colors.accent}
+                                            textColor={colors.textPrimary}
                                             theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                                         />
                                     </View>
@@ -184,6 +213,9 @@ export default function StudentLoginScreen() {
                                         style={styles.input}
                                         mode="outlined"
                                         left={<TextInput.Icon icon="school" color={colors.textMuted} />}
+                                        outlineColor={colors.purpleBorder}
+                                        activeOutlineColor={colors.accent}
+                                        textColor={colors.textPrimary}
                                         theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                                     />
                                     <TextInput
@@ -195,6 +227,9 @@ export default function StudentLoginScreen() {
                                         multiline
                                         numberOfLines={2}
                                         left={<TextInput.Icon icon="home" color={colors.textMuted} />}
+                                        outlineColor={colors.purpleBorder}
+                                        activeOutlineColor={colors.accent}
+                                        textColor={colors.textPrimary}
                                         theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                                     />
                                 </>
@@ -208,7 +243,7 @@ export default function StudentLoginScreen() {
                                 keyboardType="email-address"
                                 style={styles.input}
                                 mode="outlined"
-                                outlineColor={colors.surfaceLight}
+                                outlineColor={colors.purpleBorder}
                                 activeOutlineColor={colors.accent}
                                 textColor={colors.textPrimary}
                                 left={<TextInput.Icon icon="email" color={colors.textMuted} />}
@@ -221,7 +256,7 @@ export default function StudentLoginScreen() {
                                 secureTextEntry={!showPassword}
                                 style={styles.input}
                                 mode="outlined"
-                                outlineColor={colors.surfaceLight}
+                                outlineColor={colors.purpleBorder}
                                 activeOutlineColor={colors.accent}
                                 textColor={colors.textPrimary}
                                 left={<TextInput.Icon icon="lock" color={colors.textMuted} />}
@@ -235,18 +270,23 @@ export default function StudentLoginScreen() {
                                 theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                             />
 
-                            <Button
-                                mode="contained"
-                                onPress={handleAuth}
-                                loading={loading}
-                                disabled={loading}
+                            <TouchableOpacity
                                 style={styles.primaryButton}
-                                contentStyle={styles.buttonContent}
-                                labelStyle={styles.buttonLabel}
-                                buttonColor={colors.accent}
+                                onPress={handleAuth}
+                                disabled={loading}
+                                activeOpacity={0.8}
                             >
-                                {isLogin ? 'Sign In' : 'Sign Up'}
-                            </Button>
+                                <LinearGradient
+                                    colors={[colors.primary, colors.primaryDark]}
+                                    style={styles.buttonGradient}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                >
+                                    <Text style={styles.buttonLabel}>
+                                        {loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Sign Up'}
+                                    </Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
 
                             <View style={styles.divider}>
                                 <View style={styles.dividerLine} />
@@ -254,20 +294,17 @@ export default function StudentLoginScreen() {
                                 <View style={styles.dividerLine} />
                             </View>
 
-                            <Button
-                                mode="outlined"
-                                onPress={() => {
-                                    setIsLogin(!isLogin)
-                                }}
+                            <TouchableOpacity
                                 style={styles.secondaryButton}
-                                contentStyle={styles.buttonContent}
-                                labelStyle={styles.secondaryButtonLabel}
-                                textColor={colors.accent}
+                                onPress={() => setIsLogin(!isLogin)}
+                                activeOpacity={0.7}
                             >
-                                {isLogin ? 'Create New Account' : 'Already have an account?'}
-                            </Button>
+                                <Text style={styles.secondaryButtonLabel}>
+                                    {isLogin ? 'Create New Account' : 'Already have an account?'}
+                                </Text>
+                            </TouchableOpacity>
                         </View>
-                    </View>
+                    </Animated.View>
                 </ScrollView>
             </KeyboardAvoidingView>
 
@@ -290,7 +327,25 @@ export default function StudentLoginScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: colors.primaryDark,
+        backgroundColor: colors.background,
+    },
+    bgCircle1: {
+        position: 'absolute',
+        top: -60,
+        right: -60,
+        width: 200,
+        height: 200,
+        borderRadius: 100,
+        backgroundColor: 'rgba(124, 58, 237, 0.06)',
+    },
+    bgCircle2: {
+        position: 'absolute',
+        bottom: 100,
+        left: -80,
+        width: 180,
+        height: 180,
+        borderRadius: 90,
+        backgroundColor: 'rgba(139, 92, 246, 0.05)',
     },
     content: {
         flex: 1,
@@ -299,34 +354,53 @@ const styles = StyleSheet.create({
     backButton: {
         marginTop: 60,
         marginBottom: spacing.md,
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
+    },
+    backCircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: colors.purpleTint,
         justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: colors.purpleBorder,
     },
     logoSection: {
         alignItems: 'center',
         paddingVertical: spacing.lg,
     },
     logoContainer: {
-        width: 80,
-        height: 80,
+        width: 76,
+        height: 76,
         borderRadius: borderRadius.xl,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: 'rgba(233, 69, 96, 0.1)',
         marginBottom: spacing.md,
-        borderWidth: 1,
-        borderColor: colors.accent,
+        ...Platform.select({
+            web: {
+                boxShadow: '0 8px 24px rgba(124, 58, 237, 0.3)',
+            },
+            default: {
+                elevation: 10,
+                shadowColor: colors.accent,
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.3,
+                shadowRadius: 16,
+            }
+        }),
     },
     appTitle: {
-        fontSize: 28,
+        fontSize: 26,
         fontWeight: 'bold',
         color: colors.textPrimary,
         marginBottom: spacing.xs,
     },
     tagline: {
         fontSize: 14,
-        color: colors.textSecondary,
+        color: colors.accent,
+        fontWeight: '500',
     },
     formContainer: {
         flex: 1,
@@ -335,15 +409,17 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
         borderRadius: borderRadius.xl,
         padding: spacing.lg,
+        borderWidth: 1,
+        borderColor: colors.purpleBorder,
         ...Platform.select({
             web: {
-                boxShadow: '0 10px 20px rgba(0,0,0,0.3)',
+                boxShadow: '0 8px 32px rgba(124, 58, 237, 0.08)',
             },
             default: {
-                elevation: 10,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.3,
+                elevation: 8,
+                shadowColor: colors.accent,
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.1,
                 shadowRadius: 20,
             }
         })
@@ -371,13 +447,28 @@ const styles = StyleSheet.create({
     primaryButton: {
         marginTop: spacing.md,
         borderRadius: borderRadius.md,
+        overflow: 'hidden',
+        ...Platform.select({
+            web: {
+                boxShadow: '0 4px 16px rgba(124, 58, 237, 0.3)',
+            },
+            default: {
+                elevation: 6,
+                shadowColor: colors.accent,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                shadowRadius: 12,
+            }
+        }),
     },
-    buttonContent: {
-        paddingVertical: spacing.sm,
+    buttonGradient: {
+        paddingVertical: 16,
+        alignItems: 'center',
     },
     buttonLabel: {
         fontSize: 16,
         fontWeight: 'bold',
+        color: '#FFFFFF',
     },
     divider: {
         flexDirection: 'row',
@@ -387,19 +478,25 @@ const styles = StyleSheet.create({
     dividerLine: {
         flex: 1,
         height: 1,
-        backgroundColor: colors.surfaceLight,
+        backgroundColor: colors.purpleBorder,
     },
     dividerText: {
         marginHorizontal: spacing.md,
         color: colors.textMuted,
         fontSize: 12,
+        fontWeight: '600',
     },
     secondaryButton: {
         borderRadius: borderRadius.md,
         borderColor: colors.accent,
+        borderWidth: 1.5,
+        paddingVertical: 14,
+        alignItems: 'center',
     },
     secondaryButtonLabel: {
         fontSize: 14,
+        fontWeight: '600',
+        color: colors.accent,
     },
     snackbar: {
         marginBottom: spacing.lg,

@@ -18,7 +18,7 @@ export default function IDScannerScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <MaterialCommunityIcons name="arrow-left" size={24} color={colors.textPrimary} />
+                    <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
                 <Title style={styles.headerTitle}>Verify Student ID</Title>
                 <View style={{ width: 24 }} />
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: colors.textPrimary,
+        color: '#FFFFFF',
     },
     centerContainer: {
         flex: 1,

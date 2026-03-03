@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { View, StyleSheet, Alert, KeyboardAvoidingView, Platform, Dimensions, StatusBar, TouchableOpacity } from 'react-native'
+import React, { useState, useEffect, useRef } from 'react'
+import { View, StyleSheet, Alert, KeyboardAvoidingView, Platform, Dimensions, StatusBar, TouchableOpacity, Animated } from 'react-native'
 import { Text, TextInput, Button, Title, Snackbar } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
@@ -19,6 +19,19 @@ export default function AdminLoginScreen() {
     const [showPassword, setShowPassword] = useState(false)
     const [errorMsg, setErrorMsg] = useState('')
     const [visible, setVisible] = useState(false)
+
+    // Animations
+    const fadeIn = useRef(new Animated.Value(0)).current
+    const slideUp = useRef(new Animated.Value(40)).current
+    const cardScale = useRef(new Animated.Value(0.95)).current
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeIn, { toValue: 1, duration: 600, useNativeDriver: true }),
+            Animated.spring(slideUp, { toValue: 0, friction: 8, useNativeDriver: true }),
+            Animated.spring(cardScale, { toValue: 1, friction: 8, useNativeDriver: true }),
+        ]).start()
+    }, [])
 
     async function handleLogin() {
         if (!isSupabaseConfigured) {
@@ -47,7 +60,7 @@ export default function AdminLoginScreen() {
                     .eq('id', data.user.id)
                     .single()
 
-                if (profile && profile.role !== 'admin') {
+                if (!profile || profile.role !== 'admin') {
                     await supabase.auth.signOut()
                     Alert.alert('Access Denied', 'This portal is for administrators only.')
                 } else {
@@ -68,29 +81,36 @@ export default function AdminLoginScreen() {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" />
-            <LinearGradient
-                colors={[colors.primaryDark, colors.primary]}
-                style={StyleSheet.absoluteFill}
-            />
+            <StatusBar barStyle="dark-content" />
+
+            {/* Decorative background */}
+            <View style={styles.bgCircle1} />
+            <View style={styles.bgCircle2} />
 
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.content}
             >
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <MaterialCommunityIcons name="arrow-left" size={28} color={colors.textPrimary} />
+                    <View style={styles.backCircle}>
+                        <MaterialCommunityIcons name="arrow-left" size={22} color={colors.primaryDark} />
+                    </View>
                 </TouchableOpacity>
 
-                <View style={styles.logoSection}>
-                    <View style={styles.logoContainer}>
-                        <MaterialCommunityIcons name="shield-check" size={48} color={colors.primaryLight} />
-                    </View>
+                <Animated.View style={[styles.logoSection, { opacity: fadeIn, transform: [{ translateY: slideUp }] }]}>
+                    <LinearGradient
+                        colors={[colors.primaryDark, '#2D1066']}
+                        style={styles.logoContainer}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                    >
+                        <MaterialCommunityIcons name="shield-check" size={44} color="#FFFFFF" />
+                    </LinearGradient>
                     <Title style={styles.appTitle}>PVPPCOE Admin</Title>
                     <Text style={styles.tagline}>College Administration Login</Text>
-                </View>
+                </Animated.View>
 
-                <View style={styles.formContainer}>
+                <Animated.View style={[styles.formContainer, { opacity: fadeIn, transform: [{ scale: cardScale }] }]}>
                     <View style={styles.formCard}>
                         <TextInput
                             label="Admin Email"
@@ -100,8 +120,8 @@ export default function AdminLoginScreen() {
                             keyboardType="email-address"
                             style={styles.input}
                             mode="outlined"
-                            outlineColor={colors.surfaceLight}
-                            activeOutlineColor={colors.primaryLight}
+                            outlineColor={colors.purpleBorder}
+                            activeOutlineColor={colors.primaryDark}
                             textColor={colors.textPrimary}
                             left={<TextInput.Icon icon="account-tie" color={colors.textMuted} />}
                             theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
@@ -113,8 +133,8 @@ export default function AdminLoginScreen() {
                             secureTextEntry={!showPassword}
                             style={styles.input}
                             mode="outlined"
-                            outlineColor={colors.surfaceLight}
-                            activeOutlineColor={colors.primaryLight}
+                            outlineColor={colors.purpleBorder}
+                            activeOutlineColor={colors.primaryDark}
                             textColor={colors.textPrimary}
                             left={<TextInput.Icon icon="lock" color={colors.textMuted} />}
                             right={
@@ -127,20 +147,25 @@ export default function AdminLoginScreen() {
                             theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                         />
 
-                        <Button
-                            mode="contained"
-                            onPress={handleLogin}
-                            loading={loading}
-                            disabled={loading}
+                        <TouchableOpacity
                             style={styles.primaryButton}
-                            contentStyle={styles.buttonContent}
-                            labelStyle={styles.buttonLabel}
-                            buttonColor={colors.primaryLight}
+                            onPress={handleLogin}
+                            disabled={loading}
+                            activeOpacity={0.8}
                         >
-                            Sign In to Portal
-                        </Button>
+                            <LinearGradient
+                                colors={[colors.primaryDark, '#2D1066']}
+                                style={styles.buttonGradient}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                            >
+                                <Text style={styles.buttonLabel}>
+                                    {loading ? 'Signing in...' : 'Sign In to Portal'}
+                                </Text>
+                            </LinearGradient>
+                        </TouchableOpacity>
                     </View>
-                </View>
+                </Animated.View>
             </KeyboardAvoidingView>
 
             <Snackbar
@@ -162,7 +187,25 @@ export default function AdminLoginScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: colors.primaryDark,
+        backgroundColor: colors.background,
+    },
+    bgCircle1: {
+        position: 'absolute',
+        top: -80,
+        right: -60,
+        width: 220,
+        height: 220,
+        borderRadius: 110,
+        backgroundColor: 'rgba(74, 26, 138, 0.06)',
+    },
+    bgCircle2: {
+        position: 'absolute',
+        bottom: 80,
+        left: -60,
+        width: 160,
+        height: 160,
+        borderRadius: 80,
+        backgroundColor: 'rgba(74, 26, 138, 0.04)',
     },
     content: {
         flex: 1,
@@ -170,33 +213,51 @@ const styles = StyleSheet.create({
     },
     backButton: {
         marginTop: 60,
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
+    },
+    backCircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: 'rgba(74, 26, 138, 0.08)',
         justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: 'rgba(74, 26, 138, 0.15)',
     },
     logoSection: {
         alignItems: 'center',
         paddingVertical: height * 0.05,
     },
     logoContainer: {
-        width: 100,
-        height: 100,
+        width: 90,
+        height: 90,
         borderRadius: borderRadius.xl,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: 'rgba(15, 52, 96, 0.2)',
         marginBottom: spacing.lg,
-        borderWidth: 1,
-        borderColor: colors.primaryLight,
+        ...Platform.select({
+            web: {
+                boxShadow: '0 8px 24px rgba(74, 26, 138, 0.3)',
+            },
+            default: {
+                elevation: 12,
+                shadowColor: colors.primaryDark,
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.3,
+                shadowRadius: 16,
+            }
+        }),
     },
     appTitle: {
-        fontSize: 32,
+        fontSize: 30,
         fontWeight: 'bold',
         color: colors.textPrimary,
         marginBottom: spacing.xs,
     },
     tagline: {
-        fontSize: 16,
+        fontSize: 15,
         color: colors.textSecondary,
     },
     formContainer: {
@@ -206,15 +267,17 @@ const styles = StyleSheet.create({
         backgroundColor: colors.surface,
         borderRadius: borderRadius.xl,
         padding: spacing.lg,
+        borderWidth: 1,
+        borderColor: 'rgba(74, 26, 138, 0.12)',
         ...Platform.select({
             web: {
-                boxShadow: '0 10px 20px rgba(0,0,0,0.3)',
+                boxShadow: '0 8px 32px rgba(74, 26, 138, 0.08)',
             },
             default: {
-                elevation: 10,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.3,
+                elevation: 8,
+                shadowColor: colors.primaryDark,
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.1,
                 shadowRadius: 20,
             }
         })
@@ -226,13 +289,28 @@ const styles = StyleSheet.create({
     primaryButton: {
         marginTop: spacing.md,
         borderRadius: borderRadius.md,
+        overflow: 'hidden',
+        ...Platform.select({
+            web: {
+                boxShadow: '0 4px 16px rgba(74, 26, 138, 0.3)',
+            },
+            default: {
+                elevation: 6,
+                shadowColor: colors.primaryDark,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                shadowRadius: 12,
+            }
+        }),
     },
-    buttonContent: {
-        paddingVertical: spacing.sm,
+    buttonGradient: {
+        paddingVertical: 16,
+        alignItems: 'center',
     },
     buttonLabel: {
         fontSize: 16,
         fontWeight: 'bold',
+        color: '#FFFFFF',
     },
     snackbar: {
         marginBottom: spacing.lg,

@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import React from 'react'
 import { StatusBar } from 'react-native'
 import { Provider as PaperProvider } from 'react-native-paper'
@@ -10,20 +11,22 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="light-content" />
-      <PaperProvider
-        theme={theme}
-        settings={{
-          icon: (props: any) => {
-            const { pointerEvents, style, ...rest } = props;
-            return <MaterialCommunityIcons {...rest} style={[style, pointerEvents ? { pointerEvents } as any : {}]} />;
-          },
-        }}
-      >
-        <AppNavigator />
-      </PaperProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider style={{ flex: 1 }}>
+        <StatusBar barStyle="light-content" />
+        <PaperProvider
+          theme={theme}
+          settings={{
+            icon: (props: any) => {
+              const { pointerEvents, style, ...rest } = props;
+              return <MaterialCommunityIcons {...rest} style={[style, pointerEvents ? { pointerEvents } as any : {}]} />;
+            },
+          }}
+        >
+          <AppNavigator />
+        </PaperProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   )
 }
 
