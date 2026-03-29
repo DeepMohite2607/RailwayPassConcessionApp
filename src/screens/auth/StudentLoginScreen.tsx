@@ -27,6 +27,7 @@ export default function StudentLoginScreen() {
     const [department, setDepartment] = useState('')
     const [year, setYear] = useState('')
     const [homeAddress, setHomeAddress] = useState('')
+    const [nearestStation, setNearestStation] = useState('')
 
     // Animations
     const fadeIn = useRef(new Animated.Value(0)).current
@@ -50,7 +51,7 @@ export default function StudentLoginScreen() {
             Alert.alert('Error', 'Please enter both email and password.')
             return
         }
-        if (!isLogin && (!fullName || !rollNumber || !department || !year || !homeAddress)) {
+        if (!isLogin && (!fullName || !rollNumber || !department || !year || !homeAddress || !nearestStation)) {
             Alert.alert('Error', 'Please fill in all personal details for registration.')
             return
         }
@@ -94,7 +95,8 @@ export default function StudentLoginScreen() {
                             roll_number: rollNumber,
                             department: department,
                             year: year,
-                            home_address: homeAddress
+                            home_address: homeAddress,
+                            nearest_station: nearestStation
                         }
                     }
                 })
@@ -156,7 +158,7 @@ export default function StudentLoginScreen() {
                         >
                             <MaterialCommunityIcons name="school" size={40} color="#FFFFFF" />
                         </LinearGradient>
-                        <Title style={styles.appTitle}>PVPPCOE Student</Title>
+                        <Title style={styles.appTitle}>PVPPCOE&VA</Title>
                         <Text style={styles.tagline}>Railway Concession Portal</Text>
                     </Animated.View>
 
@@ -227,6 +229,19 @@ export default function StudentLoginScreen() {
                                         multiline
                                         numberOfLines={2}
                                         left={<TextInput.Icon icon="home" color={colors.textMuted} />}
+                                        outlineColor={colors.purpleBorder}
+                                        activeOutlineColor={colors.accent}
+                                        textColor={colors.textPrimary}
+                                        theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                                    />
+                                    <TextInput
+                                        label="Nearest Railway Station"
+                                        value={nearestStation}
+                                        onChangeText={setNearestStation}
+                                        style={styles.input}
+                                        mode="outlined"
+                                        placeholder="e.g. Andheri, Borivali"
+                                        left={<TextInput.Icon icon="train" color={colors.textMuted} />}
                                         outlineColor={colors.purpleBorder}
                                         activeOutlineColor={colors.accent}
                                         textColor={colors.textPrimary}
@@ -328,6 +343,10 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: colors.background,
+        ...Platform.select({
+            web: { height: '100vh' as any, overflow: 'hidden' as any },
+            default: {},
+        }),
     },
     bgCircle1: {
         position: 'absolute',
@@ -350,6 +369,10 @@ const styles = StyleSheet.create({
     content: {
         flex: 1,
         paddingHorizontal: spacing.lg,
+        ...Platform.select({
+            web: { overflow: 'auto' as any },
+            default: {},
+        }),
     },
     backButton: {
         marginTop: 60,

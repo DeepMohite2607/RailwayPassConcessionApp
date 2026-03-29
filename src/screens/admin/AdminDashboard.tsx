@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { View, StyleSheet, FlatList, ScrollView, RefreshControl, TouchableOpacity, StatusBar, Dimensions, Modal, Alert, Platform, Animated } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
-import { Text, Card, Title, Paragraph, ActivityIndicator, TextInput, Button } from 'react-native-paper'
+import { Text, Card, Title, Paragraph, ActivityIndicator, TextInput, Button, Switch } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useAuthStore } from '../../context/useAuthStore'
@@ -60,7 +60,40 @@ export default function AdminDashboard() {
     const [actionType, setActionType] = useState<'approved' | 'rejected' | null>(null)
     const [roomNo, setRoomNo] = useState('')
     const [rejectReason, setRejectReason] = useState('')
+    const [timeslot, setTimeslot] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [intakeOpen, setIntakeOpen] = useState(true)
+
+    async function fetchSettings() {
+        try {
+            const { data, error } = await supabase
+                .from('app_settings')
+                .select('value')
+                .eq('id', 'concession_intake_open')
+                .single()
+            if (!error && data) {
+                setIntakeOpen(data.value)
+            }
+        } catch (e) {
+            console.error('Failed to fetch settings:', e)
+        }
+    }
+
+    async function toggleIntake() {
+        const newValue = !intakeOpen
+        setIntakeOpen(newValue)
+        try {
+            await supabase
+                .from('app_settings')
+                .update({ value: newValue })
+                .eq('id', 'concession_intake_open')
+            Alert.alert('Success', `Application intake is now ${newValue ? 'OPEN' : 'CLOSED'}`)
+        } catch (e: any) {
+            console.error('Failed to update setting:', e)
+            setIntakeOpen(!newValue) // Revert
+            Alert.alert('Error', 'Failed to update intake status')
+        }
+    }
 
     async function fetchConcessions() {
         setLoading(true)
@@ -126,6 +159,7 @@ export default function AdminDashboard() {
     }
 
     useEffect(() => {
+        fetchSettings()
         fetchConcessions()
 
         // Subscribe to real-time changes
@@ -150,6 +184,10 @@ export default function AdminDashboard() {
             Alert.alert('Error', 'Please enter a Room Number for collection')
             return
         }
+        if (actionType === 'approved' && !timeslot) {
+            Alert.alert('Error', 'Please enter a Timeslot for collection')
+            return
+        }
         if (actionType === 'rejected' && !rejectReason) {
             Alert.alert('Error', 'Please enter a reason for rejection')
             return
@@ -160,8 +198,9 @@ export default function AdminDashboard() {
             const updatePayload: any = { status: actionType }
 
             if (actionType === 'approved') {
-                // Use remarks for room number to avoid 'collection_room' column missing errors
-                updatePayload.remarks = `Approved. Collect from: ${roomNo}`
+                updatePayload.collection_room = roomNo
+                updatePayload.timeslot = timeslot
+                updatePayload.remarks = `Approved. Collect from: ${roomNo} at ${timeslot}`
             } else {
                 updatePayload.remarks = rejectReason
             }
@@ -178,6 +217,7 @@ export default function AdminDashboard() {
             Alert.alert('Success', `Application ${actionType} successfully!`)
             setSelectedApp(null)
             setRoomNo('')
+            setTimeslot('')
             setRejectReason('')
             fetchConcessions()
         } catch (e: any) {
@@ -274,10 +314,10 @@ export default function AdminDashboard() {
             <StatusBar barStyle="light-content" />
 
             <ScrollView
-                style={styles.content}
+                style={[styles.content, Platform.OS === 'web' ? { overflowY: 'auto', height: '100%' } as any : null]}
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}
-                showsVerticalScrollIndicator={false}
+                showsVerticalScrollIndicator={Platform.OS === 'web'}
             >
                 {/* Header */}
                 <LinearGradient
@@ -358,6 +398,22 @@ export default function AdminDashboard() {
                         <StatCard icon="clock-outline" count={pendingCount} label="Pending" color={colors.warning} />
                         <StatCard icon="check-circle" count={approvedCount} label="Approved" color={colors.success} />
                         <StatCard icon="close-circle" count={rejectedCount} label="Rejected" color={colors.error} />
+                    </View>
+
+                    {/* Intake Toggle */}
+                    <View style={styles.intakeToggleContainer}>
+                        <View style={styles.intakeToggleText}>
+                            <MaterialCommunityIcons name="train" size={24} color={intakeOpen ? colors.success : colors.error} />
+                            <View style={{ marginLeft: spacing.sm }}>
+                                <Text style={styles.intakeToggleTitle}>Concession Intake</Text>
+                                <Text style={styles.intakeToggleStatus}>{intakeOpen ? 'Currently Accepting Applications' : 'Applications Paused'}</Text>
+                            </View>
+                        </View>
+                        <Switch
+                            value={intakeOpen}
+                            onValueChange={toggleIntake}
+                            color={colors.success}
+                        />
                     </View>
                 </LinearGradient>
 
@@ -529,18 +585,33 @@ export default function AdminDashboard() {
                                 <Text style={styles.infoLabel}>Address</Text>
                                 <Text style={styles.infoValue}>{selectedApp?.profiles?.home_address}</Text>
                             </View>
+                            <View style={styles.infoCol}>
+                                <Text style={styles.infoLabel}>Nearest Station</Text>
+                                <Text style={styles.infoValue}>{selectedApp?.profiles?.nearest_station || 'N/A'}</Text>
+                            </View>
                         </View>
 
                         {actionType === 'approved' ? (
-                            <TextInput
-                                label="Collection Room No."
-                                placeholder="e.g. Room 102, Admin Block"
-                                value={roomNo}
-                                onChangeText={setRoomNo}
-                                mode="outlined"
-                                style={styles.modalInput}
-                                outlineColor={colors.surfaceLight}
-                            />
+                            <>
+                                <TextInput
+                                    label="Collection Room No."
+                                    placeholder="e.g. Room 102, Admin Block"
+                                    value={roomNo}
+                                    onChangeText={setRoomNo}
+                                    mode="outlined"
+                                    style={styles.modalInput}
+                                    outlineColor={colors.surfaceLight}
+                                />
+                                <TextInput
+                                    label="Collection Timeslot"
+                                    placeholder="e.g. 10:00 AM - 12:00 PM"
+                                    value={timeslot}
+                                    onChangeText={setTimeslot}
+                                    mode="outlined"
+                                    style={styles.modalInput}
+                                    outlineColor={colors.surfaceLight}
+                                />
+                            </>
                         ) : (
                             <TextInput
                                 label="Rejection Reason"
@@ -683,6 +754,32 @@ const styles = StyleSheet.create({
     },
     innerContent: {
         padding: spacing.lg,
+    },
+    intakeToggleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: 'rgba(255,255,255,0.1)',
+        borderRadius: borderRadius.lg,
+        padding: spacing.md,
+        marginTop: spacing.sm,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.08)',
+    },
+    intakeToggleText: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+    },
+    intakeToggleTitle: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#FFFFFF',
+    },
+    intakeToggleStatus: {
+        fontSize: 12,
+        color: 'rgba(255,255,255,0.7)',
+        marginTop: 2,
     },
     scrollContent: {
         paddingBottom: 100,

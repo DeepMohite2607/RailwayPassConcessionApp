@@ -106,7 +106,7 @@ export default function AdminLoginScreen() {
                     >
                         <MaterialCommunityIcons name="shield-check" size={44} color="#FFFFFF" />
                     </LinearGradient>
-                    <Title style={styles.appTitle}>PVPPCOE Admin</Title>
+                    <Title style={styles.appTitle}>PVPPCOE&VA Admin</Title>
                     <Text style={styles.tagline}>College Administration Login</Text>
                 </Animated.View>
 

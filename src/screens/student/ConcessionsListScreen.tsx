@@ -141,6 +141,17 @@ function AnimatedAppCard({ app, index }: { app: Concession; index: number }) {
                                     </Text>
                                 </View>
                             )}
+                            {!!app.timeslot && app.status === 'approved' && (
+                                <View style={styles.remarkRow}>
+                                    <View style={[styles.remarkIcon, { backgroundColor: colors.accent + '12' }]}>
+                                        <MaterialCommunityIcons name="clock-outline" size={14} color={colors.accent} />
+                                    </View>
+                                    <Text style={styles.remarkText}>
+                                        <Text style={{ fontWeight: '700' }}>Timeslot: </Text>
+                                        {app.timeslot}
+                                    </Text>
+                                </View>
+                            )}
                             {app.remarks && !app.remarks.includes('Collected at:') && !app.remarks.includes('Collect from:') && (
                                 <View style={styles.remarkRow}>
                                     <View style={[styles.remarkIcon, {

@@ -19,6 +19,7 @@ export default function EditProfileScreen() {
     const [department, setDepartment] = useState(profile?.department || '')
     const [year, setYear] = useState(profile?.year || '')
     const [homeAddress, setHomeAddress] = useState(profile?.home_address || '')
+    const [nearestStation, setNearestStation] = useState(profile?.nearest_station || '')
 
     const headerFade = useRef(new Animated.Value(0)).current
     const headerSlide = useRef(new Animated.Value(-30)).current
@@ -40,29 +41,52 @@ export default function EditProfileScreen() {
 
     async function handleUpdate() {
         if (!fullName || !rollNumber || !department || !year || !homeAddress) {
-            Alert.alert('Error', 'Please fill in all fields')
+            Alert.alert('Error', 'Please fill in all required fields')
             return
         }
 
         setLoading(true)
         try {
+            const updateData: any = {
+                full_name: fullName,
+                roll_number: rollNumber,
+                department: department,
+                year: year,
+                home_address: homeAddress,
+            }
+
+            // Only include nearest_station if the user has entered a value
+            if (nearestStation) {
+                updateData.nearest_station = nearestStation
+            }
+
             const { error } = await supabase
                 .from('profiles')
-                .update({
-                    full_name: fullName,
-                    roll_number: rollNumber,
-                    department: department,
-                    year: year,
-                    home_address: homeAddress,
-                })
+                .update(updateData)
                 .eq('id', user?.id)
 
-            if (error) throw error
+            if (error) {
+                console.error('Profile update error:', error)
+                // If the error is about nearest_station column not existing, 
+                // retry without it
+                if (error.message?.includes('nearest_station')) {
+                    console.log('Retrying without nearest_station...')
+                    delete updateData.nearest_station
+                    const { error: retryError } = await supabase
+                        .from('profiles')
+                        .update(updateData)
+                        .eq('id', user?.id)
+                    if (retryError) throw retryError
+                } else {
+                    throw error
+                }
+            }
             await refreshProfile()
             setToastVisible(true)
             setTimeout(() => navigation.goBack(), 1500)
         } catch (e: any) {
-            Alert.alert('Update Failed', e.message)
+            console.error('Update failed:', e)
+            Alert.alert('Update Failed', e.message || 'An unexpected error occurred')
         } finally {
             setLoading(false)
         }
@@ -189,6 +213,26 @@ export default function EditProfileScreen() {
                                 activeOutlineColor={colors.accent}
                                 textColor={colors.textPrimary}
                                 left={<TextInput.Icon icon="home" color={colors.textMuted} />}
+                                theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
+                            />
+                        </View>
+
+                        <View style={styles.formCard}>
+                            <View style={styles.fieldHeader}>
+                                <MaterialCommunityIcons name="train" size={18} color={colors.accent} />
+                                <Text style={styles.fieldHeaderText}>Railway Details</Text>
+                            </View>
+                            <TextInput
+                                label="Nearest Railway Station"
+                                value={nearestStation}
+                                onChangeText={setNearestStation}
+                                mode="outlined"
+                                placeholder="e.g. Andheri, Borivali, Dadar"
+                                style={styles.input}
+                                outlineColor={colors.purpleBorder}
+                                activeOutlineColor={colors.accent}
+                                textColor={colors.textPrimary}
+                                left={<TextInput.Icon icon="map-marker" color={colors.textMuted} />}
                                 theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
                             />
                         </View>

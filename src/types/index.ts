@@ -9,6 +9,7 @@ export interface Profile {
     department?: string;
     year?: string;
     home_address?: string;
+    nearest_station?: string;
     created_at?: string;
 }
 
@@ -26,6 +27,7 @@ export interface Concession {
     status: 'pending' | 'approved' | 'rejected' | 'collected';
     remarks?: string;
     collection_room?: string;
+    timeslot?: string;
     created_at: string;
     profiles?: Profile;
 }

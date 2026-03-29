@@ -105,7 +105,7 @@ export default function AppNavigator() {
                     <View style={styles.loadingLogo}>
                         <MaterialCommunityIcons name="train" size={48} color={colors.accent} />
                     </View>
-                    <Text style={styles.loadingTitle}>PVPPCOE Connect</Text>
+                    <Text style={styles.loadingTitle}>PVPPCOE&VA</Text>
                     <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 30 }} />
                 </View>
             </View>

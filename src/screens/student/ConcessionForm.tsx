@@ -68,13 +68,14 @@ function StationChip({ label, selected, onPress }: { label: string; selected: bo
 
 export default function ConcessionForm() {
     const navigation = useNavigation()
-    const { user, isGuest } = useAuthStore()
+    const { user, isGuest, profile } = useAuthStore()
     const [loading, setLoading] = useState(false)
     const [isChecking, setIsChecking] = useState(true)
     const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null)
     const [cooldownDisplay, setCooldownDisplay] = useState('')
+    const [intakeClosed, setIntakeClosed] = useState(false)
 
-    const [fromStation, setFromStation] = useState('')
+    const [fromStation, setFromStation] = useState(profile?.nearest_station || '')
     const [toStation, setToStation] = useState('Sion')
     const [classType, setClassType] = useState('second')
     const [duration, setDuration] = useState('monthly')
@@ -197,6 +198,13 @@ export default function ConcessionForm() {
         ]).start()
     }, [])
 
+    // Auto-fill fromStation from profile's nearest_station
+    useEffect(() => {
+        if (profile?.nearest_station && !fromStation) {
+            setFromStation(profile.nearest_station)
+        }
+    }, [profile?.nearest_station])
+
     // Cooldown timer
     useEffect(() => {
         if (cooldownEndTime === null) return
@@ -228,6 +236,21 @@ export default function ConcessionForm() {
             return
         }
         try {
+            // First check if intake is open
+            const { data: settings } = await supabase
+                .from('app_settings')
+                .select('value')
+                .eq('id', 'concession_intake_open')
+                .single()
+
+            if (settings && settings.value === false) {
+                setIntakeClosed(true)
+                setIsChecking(false)
+                return
+            } else {
+                setIntakeClosed(false)
+            }
+
             const { data: recentConcessions, error: fetchError } = await supabase
                 .from('concessions')
                 .select('id, remarks, created_at, status')
@@ -406,6 +429,53 @@ export default function ConcessionForm() {
         )
     }
 
+    if (intakeClosed) {
+        return (
+            <View style={styles.container}>
+                <StatusBar barStyle="light-content" />
+                <View style={styles.headerWrap}>
+                    <LinearGradient
+                        colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                        style={styles.header}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0.5, y: 1 }}
+                    >
+                        <View style={styles.headerRow}>
+                            <TouchableOpacity onPress={() => navigation.goBack()}>
+                                <View style={styles.backCircle}>
+                                    <MaterialCommunityIcons name="arrow-left" size={20} color="#FFFFFF" />
+                                </View>
+                            </TouchableOpacity>
+                            <View style={styles.headerCenter}>
+                                <Text style={styles.headerTitle}>Intake Paused</Text>
+                            </View>
+                            <View style={{ width: 40 }} />
+                        </View>
+                    </LinearGradient>
+                </View>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl }}>
+                    <MaterialCommunityIcons name="clock-alert-outline" size={72} color={colors.warning} style={{ marginBottom: spacing.md }} />
+                    <Title style={{ textAlign: 'center', color: colors.textPrimary, marginBottom: spacing.sm, fontSize: 22 }}>
+                        Applications Closed
+                    </Title>
+                    <Paragraph style={{ textAlign: 'center', color: colors.textSecondary, lineHeight: 22, maxWidth: 300 }}>
+                        The admin has currently paused accepting new concession applications. Please try again later.
+                    </Paragraph>
+                    <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.85} style={[styles.cooldownBackBtn, { marginTop: spacing.xl }]}>
+                        <LinearGradient
+                            colors={[colors.accent, colors.primaryDark]}
+                            style={styles.cooldownBackBtnGradient}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                        >
+                            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Go Back</Text>
+                        </LinearGradient>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        )
+    }
+
     if (cooldownEndTime !== null && cooldownEndTime > Date.now()) {
         return (
             <View style={styles.container}>
@@ -524,28 +594,24 @@ export default function ConcessionForm() {
                             <View style={[styles.inputIcon, { backgroundColor: colors.accent + '10' }]}>
                                 <MaterialCommunityIcons name="map-marker" size={18} color={colors.accent} />
                             </View>
-                            <TextInput
-                                label="From Station *"
-                                value={fromStation}
-                                onChangeText={(text) => {
-                                    setFromStation(text)
-                                    if (errors.fromStation && text.trim()) setErrors(prev => ({ ...prev, fromStation: '' }))
-                                }}
-                                style={styles.input}
-                                mode="flat"
-                                underlineColor={errors.fromStation ? colors.error + '50' : 'transparent'}
-                                activeUnderlineColor={errors.fromStation ? colors.error : colors.accent}
-                                textColor={colors.textPrimary}
-                                placeholderTextColor={colors.textMuted}
-                                theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
-                            />
-                        </View>
-                        {errors.fromStation ? (
-                            <View style={styles.errorRow}>
-                                <MaterialCommunityIcons name="alert-circle" size={12} color={colors.error} />
-                                <Text style={styles.errorText}>{errors.fromStation}</Text>
+                            <View style={{ flex: 1, paddingVertical: spacing.sm }}>
+                                <Text style={styles.inputLabel}>From Station (Your Nearest Station)</Text>
+                                <View style={[styles.fixedStationChip]}>
+                                    <MaterialCommunityIcons name="train" size={16} color={colors.accent} />
+                                    <Text style={styles.fixedStationText}>
+                                        {fromStation || 'Not set — update in Profile'}
+                                    </Text>
+                                    <View style={styles.fixedStationLock}>
+                                        <MaterialCommunityIcons name="lock" size={12} color={colors.textMuted} />
+                                    </View>
+                                </View>
+                                {!fromStation && (
+                                    <Text style={{ fontSize: 11, color: colors.error, marginTop: 4 }}>
+                                        Please update your nearest station in Edit Profile
+                                    </Text>
+                                )}
                             </View>
-                        ) : null}
+                        </View>
 
                         <View style={styles.routeConnector}>
                             <View style={styles.routeDotSmall} />
@@ -954,6 +1020,20 @@ const styles = StyleSheet.create({
     },
     input: { flex: 1, backgroundColor: 'transparent' },
     inputLabel: { fontSize: 12, color: colors.textMuted, marginBottom: 6 },
+    fixedStationChip: {
+        flexDirection: 'row', alignItems: 'center',
+        backgroundColor: colors.surfaceLight, borderRadius: borderRadius.lg,
+        paddingVertical: 12, paddingHorizontal: spacing.md,
+        borderWidth: 1.5, borderColor: colors.accent + '30',
+    },
+    fixedStationText: {
+        fontSize: 15, fontWeight: '700', color: colors.textPrimary,
+        marginLeft: spacing.sm, flex: 1,
+    },
+    fixedStationLock: {
+        width: 24, height: 24, borderRadius: 12,
+        backgroundColor: colors.purpleTint, justifyContent: 'center', alignItems: 'center',
+    },
     row: { flexDirection: 'row' },
 
     // Route connector

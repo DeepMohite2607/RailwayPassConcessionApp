@@ -130,6 +130,7 @@ export default function ProfileScreen() {
                     <InfoCard icon="school" label="Department" value={profile?.department || ''} iconColor={colors.success} index={1} />
                     <InfoCard icon="calendar-clock" label="Year" value={profile?.year || ''} iconColor={colors.warning} index={2} />
                     <InfoCard icon="home-city" label="Home" value={profile?.home_address || ''} iconColor={colors.primaryLight} index={3} />
+                    <InfoCard icon="train" label="Nearest Station" value={profile?.nearest_station || ''} iconColor={colors.accent} index={4} />
                 </View>
 
                 {/* Settings Section */}
@@ -179,7 +180,7 @@ export default function ProfileScreen() {
                     <MaterialCommunityIcons name="chevron-right" size={20} color={colors.error + '60'} />
                 </TouchableOpacity>
 
-                <Text style={styles.version}>Campus Connect v1.0.0</Text>
+                <Text style={styles.version}>PVPPCOE&VA v1.0.0</Text>
             </ScrollView>
         </View>
     )

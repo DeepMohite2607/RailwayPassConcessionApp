@@ -94,7 +94,7 @@ export default function WelcomeScreen() {
                     </LinearGradient>
                 </Animated.View>
                 <Animated.View style={{ opacity: titleOpacity, transform: [{ translateY: titleSlide }] }}>
-                    <Title style={styles.appTitle}>PVPPCOE</Title>
+                    <Title style={styles.appTitle}>PVPPCOE&VA</Title>
                 </Animated.View>
                 <Animated.View style={{ opacity: subtitleOpacity }}>
                     <Paragraph style={styles.collegeFullName}>Padmabhushan Vasantdada Patil Pratishthan College Of Engineering and Visual Arts</Paragraph>

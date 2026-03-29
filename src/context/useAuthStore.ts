@@ -82,7 +82,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             full_name: 'Guest User',
             roll_number: 'DEMO-001',
             department: 'Computer Science',
-            year: '2026'
+            year: '2026',
+            nearest_station: 'Andheri'
         }
 
         set({

@@ -29,7 +29,7 @@ export default function IDScannerScreen() {
                 <Title style={styles.webTitle}>Mobile Feature Only</Title>
                 <Paragraph style={styles.webSubtitle}>
                     The ID Scanner requires hardware access that is best supported on the mobile app.
-                    Please use the Android or iOS version of Campus Connect to scan Student IDs.
+                    Please use the Android or iOS version of PVPPCOE&VA to scan Student IDs.
                 </Paragraph>
                 <Button
                     mode="contained"

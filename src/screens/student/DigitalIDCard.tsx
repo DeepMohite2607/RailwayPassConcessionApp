@@ -198,6 +198,16 @@ export default function DigitalIDCard() {
                                     </Text>
                                 </View>
                             </View>
+
+                            <View style={styles.infoRow}>
+                                <View style={[styles.infoIconWrap, { backgroundColor: colors.accent + '10' }]}>
+                                    <MaterialCommunityIcons name="train" size={14} color={colors.accent} />
+                                </View>
+                                <View style={styles.infoTextWrap}>
+                                    <Text style={styles.infoLabel}>Nearest Station</Text>
+                                    <Text style={styles.infoValue}>{profile?.nearest_station || 'N/A'}</Text>
+                                </View>
+                            </View>
                         </View>
                     </View>
 

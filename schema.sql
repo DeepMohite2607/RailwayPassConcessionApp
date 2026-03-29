@@ -8,6 +8,7 @@ create table public.profiles (
   department text,
   year text,
   home_address text,
+  nearest_station text,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
@@ -41,6 +42,7 @@ create table public.concessions (
   status text default 'pending' check (status in ('pending', 'approved', 'rejected')),
   remarks text,
   collection_room text,
+  timeslot text,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
@@ -54,6 +56,29 @@ create policy "Users can view own concessions."
 create policy "Users can create own concessions."
   on concessions for insert
   with check ( auth.uid() = student_id );
+  
+-- Create app_settings table
+create table public.app_settings (
+  id text primary key,
+  value boolean not null default true,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+-- Insert initial intake state
+insert into public.app_settings (id, value)
+values ('concession_intake_open', true)
+on conflict do nothing;
+
+-- Enable RLS for settings
+alter table public.app_settings enable row level security;
+
+create policy "Public settings are viewable by everyone."
+  on public.app_settings for select
+  using ( true );
+
+create policy "Admins can update settings."
+  on public.app_settings for update
+  using ( exists ( select 1 from public.profiles where profiles.id = auth.uid() and profiles.role = 'admin' ) );
   
 -- Create events table
 create table public.events (
@@ -79,7 +104,7 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name, roll_number, department, year, home_address, role)
+  insert into public.profiles (id, email, full_name, roll_number, department, year, home_address, nearest_station, role)
   values (
     new.id, 
     new.email, 
@@ -88,6 +113,7 @@ begin
     new.raw_user_meta_data ->> 'department',
     new.raw_user_meta_data ->> 'year',
     new.raw_user_meta_data ->> 'home_address',
+    new.raw_user_meta_data ->> 'nearest_station',
     coalesce(new.raw_user_meta_data ->> 'role', 'student')
   );
   return new;
