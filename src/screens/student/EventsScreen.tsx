@@ -9,7 +9,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { supabase } from '../../services/supabase'
-import { colors, spacing, borderRadius } from '../../constants/theme'
+import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 import { Event } from '../../types'
 
 const { width } = Dimensions.get('window')
@@ -282,10 +282,14 @@ export default function EventsScreen() {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" />
 
+            {/* ─── Decorative Blobs ─── */}
+            <View style={styles.backgroundBlob1} />
+            <View style={styles.backgroundBlob2} />
+
             {/* ─── Premium Header ─── */}
             <View style={styles.headerWrap}>
                 <LinearGradient
-                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                    colors={gradients.header as [string, string, ...string[]]}
                     style={styles.header}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0.5, y: 1 }}
@@ -293,7 +297,6 @@ export default function EventsScreen() {
                     {/* Decorative circles */}
                     <View style={styles.headerDecor1} />
                     <View style={styles.headerDecor2} />
-                    <View style={styles.headerDecor3} />
 
                     <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
                         <View style={styles.headerRow}>
@@ -302,6 +305,7 @@ export default function EventsScreen() {
                                     <MaterialCommunityIcons name="arrow-left" size={20} color="#FFFFFF" />
                                 </View>
                             </TouchableOpacity>
+
                             <View style={styles.headerCenter}>
                                 <Text style={styles.headerTitle}>Campus Events</Text>
                                 <Text style={styles.headerSubtitle}>Discover what's happening</Text>
@@ -541,31 +545,26 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     headerDecor1: {
-        position: 'absolute',
-        top: -40,
-        right: -30,
-        width: 160,
-        height: 160,
-        borderRadius: 80,
-        backgroundColor: 'rgba(255,255,255,0.06)',
+        position: 'absolute', top: -30, right: -40,
+        width: 200, height: 200, borderRadius: 100,
+        backgroundColor: 'rgba(255,219,253,0.15)',
     },
     headerDecor2: {
-        position: 'absolute',
-        bottom: 20,
-        left: -40,
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        backgroundColor: 'rgba(255,255,255,0.04)',
+        position: 'absolute', bottom: -50, left: -20,
+        width: 140, height: 140, borderRadius: 70,
+        backgroundColor: 'rgba(201,190,255,0.12)',
     },
-    headerDecor3: {
-        position: 'absolute',
-        top: 30,
-        left: '40%' as any,
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundBlob1: {
+        position: 'absolute', top: '30%', left: -60,
+        width: 240, height: 240, borderRadius: 120,
+        backgroundColor: colors.pinkSurface,
+        opacity: 0.35, transform: [{ scale: 1.4 }],
+    },
+    backgroundBlob2: {
+        position: 'absolute', bottom: '15%', right: -80,
+        width: 300, height: 300, borderRadius: 150,
+        backgroundColor: colors.purpleTint,
+        opacity: 0.25, transform: [{ scale: 1.1 }],
     },
     headerRow: {
         flexDirection: 'row',

@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useAuthStore } from '../../context/useAuthStore'
-import { colors, spacing, borderRadius } from '../../constants/theme'
+import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 
 const { width } = Dimensions.get('window')
 
@@ -55,16 +55,21 @@ export default function DigitalIDCard() {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" />
 
+            {/* Decorative Background Blobs */}
+            <View style={styles.backgroundBlob1} />
+            <View style={styles.backgroundBlob2} />
+
             {/* Header */}
             <View style={styles.headerWrap}>
                 <LinearGradient
-                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                    colors={gradients.header as [string, string, ...string[]]}
                     style={styles.header}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0.5, y: 1 }}
                 >
                     <View style={styles.headerDecor1} />
                     <View style={styles.headerDecor2} />
+
 
                     <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
                         <View style={styles.headerRow}>
@@ -277,14 +282,26 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     headerDecor1: {
-        position: 'absolute', top: -40, right: -30,
-        width: 140, height: 140, borderRadius: 70,
-        backgroundColor: 'rgba(255,255,255,0.06)',
+        position: 'absolute', top: -30, right: -40,
+        width: 180, height: 180, borderRadius: 90,
+        backgroundColor: 'rgba(255,219,253,0.15)',
     },
     headerDecor2: {
-        position: 'absolute', bottom: 10, left: -40,
-        width: 100, height: 100, borderRadius: 50,
-        backgroundColor: 'rgba(255,255,255,0.04)',
+        position: 'absolute', bottom: -50, left: -20,
+        width: 120, height: 120, borderRadius: 60,
+        backgroundColor: 'rgba(201,190,255,0.12)',
+    },
+    backgroundBlob1: {
+        position: 'absolute', top: '25%', left: -80,
+        width: 300, height: 300, borderRadius: 150,
+        backgroundColor: colors.pinkSurface,
+        opacity: 0.4, transform: [{ scale: 1.6 }],
+    },
+    backgroundBlob2: {
+        position: 'absolute', bottom: '15%', right: -100,
+        width: 350, height: 350, borderRadius: 175,
+        backgroundColor: colors.purpleTint,
+        opacity: 0.3, transform: [{ scale: 1.3 }],
     },
     headerRow: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { Session, User } from '@supabase/supabase-js'
+import { Platform, Alert } from 'react-native'
 import { supabase } from '../services/supabase'
 import { Profile, Role } from '../types'
 
@@ -37,18 +38,49 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     .single()
 
                 if (data) {
+                    const fetchedRole = (data.role as Role) || 'student'
+                    
+                    if (fetchedRole === 'admin' && Platform.OS !== 'web') {
+                        await supabase.auth.signOut()
+                        if (Platform.OS === 'android' || Platform.OS === 'ios') Alert.alert('Access Denied', 'Administrator portal is only available on Web.')
+                        set({ session: null, user: null, profile: null, role: null, loading: false })
+                        return
+                    }
+                    
+                    if (fetchedRole !== 'admin' && Platform.OS === 'web') {
+                        await supabase.auth.signOut()
+                        if (typeof window !== 'undefined') window.alert('Access Denied: Student portal is only available on Mobile app.')
+                        set({ session: null, user: null, profile: null, role: null, loading: false })
+                        return
+                    }
+
                     set({
                         profile: data as Profile,
-                        role: (data.role as Role) || 'student',
+                        role: fetchedRole,
                         loading: false
                     })
                 } else {
                     // If no profile exists, default to student role
                     console.log('No profile found for user', error)
+                    
+                    if (Platform.OS === 'web') {
+                        await supabase.auth.signOut()
+                        if (typeof window !== 'undefined') window.alert('Access Denied: Student portal is only available on Mobile app.')
+                        set({ session: null, user: null, profile: null, role: null, loading: false })
+                        return
+                    }
+                    
                     set({ profile: null, role: 'student', loading: false })
                 }
             } catch (e) {
                 console.error('Error fetching profile:', e)
+                
+                if (Platform.OS === 'web') {
+                    await supabase.auth.signOut()
+                    set({ session: null, user: null, profile: null, role: null, loading: false })
+                    return
+                }
+                
                 set({ profile: null, role: 'student', loading: false })
             }
         } else {

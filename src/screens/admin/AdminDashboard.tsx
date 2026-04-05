@@ -6,10 +6,172 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useAuthStore } from '../../context/useAuthStore'
 import { supabase } from '../../services/supabase'
-import { colors, spacing, borderRadius } from '../../constants/theme'
+import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 import { Concession } from '../../types'
 
-const { width } = Dimensions.get('window')
+const { width, height } = Dimensions.get('window')
+const IS_LARGE_SCREEN = width > 768
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1, backgroundColor: colors.background,
+        ...Platform.select({ web: { height: '100vh' as any, overflow: 'hidden' as any, display: 'flex' as any }, default: {} }),
+    },
+    statusBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+    statusText: { fontSize: 11, fontWeight: '700', color: '#fff', marginLeft: 4 },
+    sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+    sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
+    emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
+    emptyTitle: { fontSize: 16, color: colors.textMuted, marginTop: 15, fontWeight: '600' },
+    cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 15 },
+
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(30,27,75,0.6)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
+    modalContent: {
+        backgroundColor: colors.surface, borderRadius: borderRadius.xxl, padding: spacing.xl,
+        width: '100%', maxWidth: 500, borderWidth: 1.5, borderColor: colors.border,
+        ...Platform.select({
+            web: { boxShadow: '0 20px 60px rgba(99,103,255,0.15)' },
+            default: { elevation: 20 },
+        }),
+    },
+    modalSub: { color: colors.textSecondary, marginBottom: spacing.lg },
+    modalInput: { backgroundColor: colors.surfaceLight, marginBottom: spacing.xl },
+    modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+
+    // Web Shell Styles
+    mainWrapper: { flex: 1, flexDirection: 'row' },
+    sidebar: {
+        width: 260, backgroundColor: '#1E1B4B', padding: spacing.lg,
+        borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.1)',
+    },
+    sidebarHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 40, marginTop: 10 },
+    sidebarLogo: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+    sidebarTitle: { fontSize: 18, fontWeight: '800', color: '#fff' },
+    sidebarNav: { flex: 1 },
+    navItem: {
+        flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, marginBottom: 8,
+    },
+    navItemActive: { backgroundColor: 'rgba(255,255,255,0.08)' },
+    navText: { color: 'rgba(255,255,255,0.6)', fontSize: 15, fontWeight: '600', marginLeft: 12 },
+    navTextActive: { color: '#fff' },
+    sidebarFooter: { flexDirection: 'row', alignItems: 'center', paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+    logoutLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 14, fontWeight: '600', marginLeft: 10 },
+
+    mainContent: { 
+        flex: 1, backgroundColor: colors.background,
+        ...Platform.select({ web: { height: '100vh' as any, display: 'flex' as any, flexDirection: 'column' as any } }),
+    },
+    topBar: {
+        height: 80, backgroundColor: colors.surface, flexDirection: 'row',
+        alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 30,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
+        ...Platform.select({ web: { position: 'relative' as any, zIndex: 10 } }),
+    },
+    topBarLeft: {},
+    pageTitle: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
+    pageSubtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+    topBarRight: { flexDirection: 'row', alignItems: 'center' },
+    topStat: { alignItems: 'flex-end', marginHorizontal: 20 },
+    topStatCount: { fontSize: 18, fontWeight: '800', color: colors.primary },
+    topStatLabel: { fontSize: 10, color: colors.textMuted, textTransform: 'uppercase' },
+    topStatDivider: { width: 1, height: 30, backgroundColor: colors.border },
+    adminAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.purpleTint, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
+
+    contentScroll: { flex: 1 },
+    scrollContent: { padding: IS_LARGE_SCREEN ? 30 : 20, paddingBottom: 100 },
+    
+    // Mobile Dashboard
+    mobileHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+    greeting: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
+    userName: { fontSize: 24, fontWeight: '800', color: colors.textPrimary },
+    mobileLogout: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+
+    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', margin: -8, marginBottom: 20 },
+    statCard: {
+        flex: 1, minWidth: IS_LARGE_SCREEN ? 180 : '45%', margin: 8,
+        backgroundColor: colors.surface, borderRadius: borderRadius.xl, padding: 20,
+        borderWidth: 1, borderColor: colors.border,
+        ...Platform.select({ web: { boxShadow: '0 4px 12px rgba(0,0,0,0.03)' } }),
+    },
+    statIcon: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginBottom: 15 },
+    statCount: { fontSize: 28, fontWeight: '800', color: colors.textPrimary },
+    statLabel: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
+
+    settingsRow: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        backgroundColor: colors.surface, borderRadius: borderRadius.xl, padding: 20,
+        marginBottom: 25, borderWidth: 1, borderColor: colors.border,
+    },
+    settingInfo: { flexDirection: 'row', alignItems: 'center' },
+    settingTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginLeft: 12 },
+
+    listContainer: { flexDirection: IS_LARGE_SCREEN ? 'row' : 'column', flexWrap: 'wrap', margin: -10 },
+    cardWrapper: { width: IS_LARGE_SCREEN ? '33.33%' : '100%', padding: 10 },
+    applicationCard: {
+        backgroundColor: colors.surface, borderRadius: borderRadius.xl,
+        borderWidth: 1, borderColor: colors.border, padding: 5,
+    },
+    studentName: { fontSize: 16, fontWeight: '800', color: colors.textPrimary },
+    appMetadata: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    routeBox: {
+        backgroundColor: colors.surfaceLight, borderRadius: borderRadius.lg, padding: 15,
+        marginVertical: 15, borderStyle: 'dashed', borderWidth: 1, borderColor: colors.border,
+    },
+    routeInfo: { flexDirection: 'row', alignItems: 'center' },
+    routePin: { width: 8, height: 8, borderRadius: 4, marginRight: 10 },
+    routeStationText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+    routeLine: { width: 2, height: 10, backgroundColor: colors.border, marginLeft: 3, marginVertical: 4 },
+    tagContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 15 },
+    tag: {
+        flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceLight,
+        paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
+    },
+    tagText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600', marginLeft: 6, textTransform: 'capitalize' },
+    
+    actionRow: { flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 15 },
+    btnReject: { flex: 1, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.error, alignItems: 'center' },
+    btnRejectText: { color: colors.error, fontWeight: '700', fontSize: 14 },
+    btnApprove: { flex: 1, borderRadius: 10, overflow: 'hidden' },
+    btnGradient: { padding: 12, alignItems: 'center' },
+    btnApproveText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+    btnCollect: { backgroundColor: colors.primary, padding: 14, borderRadius: 10, alignItems: 'center', marginTop: 10 },
+    btnCollectText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+
+    studentInfoBox: { padding: 15, backgroundColor: colors.surfaceLight, borderRadius: 12, marginBottom: 20 },
+    infoTitle: { fontSize: 14, fontWeight: '700', marginBottom: 10, color: colors.textPrimary },
+    infoGrid: { flexDirection: 'row', marginBottom: 10 },
+    infoCol: { flex: 1 },
+    infoLabel: { fontSize: 10, color: colors.textMuted, textTransform: 'uppercase' },
+    infoValue: { fontSize: 14, fontWeight: '600' },
+
+    // Dynamic views
+    analyticsContainer: { flex: 1 },
+    placeholderCard: {
+        backgroundColor: colors.surface, borderRadius: 20, padding: 40,
+        alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed',
+        borderWidth: 2, borderColor: colors.border, marginTop: 20,
+    },
+    placeholderText: { fontSize: 14, color: colors.textMuted, marginTop: 15, fontWeight: '500' },
+    settingsContainer: { flex: 1 },
+    settingDetailCard: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+    settingsRowNoMargin: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10 },
+    settingTitleLarge: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+    settingSubtitle: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
+    tabContainer: { flex: 1 },
+    inlineFormCard: { backgroundColor: colors.surface, borderRadius: 16, marginBottom: 25, borderWidth: 1, borderColor: colors.border, elevation: 4 },
+    priorityTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+    priorityTabText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary },
+    wholeDayBtn: { height: 50, marginTop: 6, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface },
+    wholeDayText: { fontSize: 12, fontWeight: '700', color: colors.primary, marginLeft: 6 },
+    ampmBtn: { height: 50, width: 60, marginTop: 6, borderRadius: 8, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+    routeBoxSmall: { backgroundColor: colors.surfaceLight, borderRadius: 8, padding: 8, marginTop: 10 },
+    routeTextSmall: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+    btnCollectPast: { backgroundColor: colors.primary, padding: 8, borderRadius: 6, marginTop: 10, alignItems: 'center' },
+    btnCollectTextSmall: { color: '#fff', fontSize: 12, fontWeight: '700' },
+    emptySubtitle: { fontSize: 14, color: colors.textMuted, marginTop: 8, textAlign: 'center' },
+    sectionCount: { fontSize: 12, fontWeight: '700', color: colors.primary, backgroundColor: colors.surfaceLight, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, marginLeft: 10 },
+})
+
 
 interface StatCardProps {
     icon: string
@@ -63,6 +225,24 @@ export default function AdminDashboard() {
     const [timeslot, setTimeslot] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [intakeOpen, setIntakeOpen] = useState(true)
+    const [showEventForm, setShowEventForm] = useState(false)
+    const [showNoticeForm, setShowNoticeForm] = useState(false)
+
+    // Form states for Events/Notices
+    const [eventTitle, setEventTitle] = useState('')
+    const [eventDesc, setEventDesc] = useState('')
+    const [noticeTitle, setNoticeTitle] = useState('')
+    const [noticeContent, setNoticeContent] = useState('')
+    const [noticePriority, setNoticePriority] = useState('normal')
+
+    const [events, setEvents] = useState<any[]>([])
+    const [notices, setNotices] = useState<any[]>([])
+
+    useEffect(() => {
+        if (selectedApp && actionType === 'approved') {
+            setTimeslot('10:00 AM');
+        }
+    }, [selectedApp, actionType]);
 
     async function fetchSettings() {
         try {
@@ -308,241 +488,483 @@ export default function AdminDashboard() {
     const pendingCount = concessions.filter(a => a.status === 'pending').length
     const approvedCount = concessions.filter(a => a.status === 'approved').length
     const rejectedCount = concessions.filter(a => a.status === 'rejected').length
+    const collectedCount = concessions.filter(a => a.remarks?.includes('Collected at:')).length
+
+    const [activeTab, setActiveTab] = useState<'applications' | 'analytics' | 'events' | 'notices' | 'past_applications' | 'settings'>('applications')
+
+    const Sidebar = () => (
+        <View style={styles.sidebar}>
+            <View style={styles.sidebarHeader}>
+                <View style={styles.sidebarLogo}>
+                    <MaterialCommunityIcons name="train" size={28} color="#fff" />
+                </View>
+                <Text style={styles.sidebarTitle}>Admin Panel</Text>
+            </View>
+
+            <View style={styles.sidebarNav}>
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'applications' && styles.navItemActive]}
+                    onPress={() => setActiveTab('applications')}
+                >
+                    <MaterialCommunityIcons 
+                        name="inbox-full" 
+                        size={22} 
+                        color={activeTab === 'applications' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'applications' && styles.navTextActive]}>New Applications</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'past_applications' && styles.navItemActive]}
+                    onPress={() => setActiveTab('past_applications')}
+                >
+                    <MaterialCommunityIcons 
+                        name="history" 
+                        size={22} 
+                        color={activeTab === 'past_applications' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'past_applications' && styles.navTextActive]}>Past Applications</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'analytics' && styles.navItemActive]}
+                    onPress={() => setActiveTab('analytics')}
+                >
+                    <MaterialCommunityIcons 
+                        name="chart-bar" 
+                        size={22} 
+                        color={activeTab === 'analytics' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'analytics' && styles.navTextActive]}>Analytics</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'events' && styles.navItemActive]}
+                    onPress={() => setActiveTab('events')}
+                >
+                    <MaterialCommunityIcons 
+                        name="calendar-edit" 
+                        size={22} 
+                        color={activeTab === 'events' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'events' && styles.navTextActive]}>Events</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'notices' && styles.navItemActive]}
+                    onPress={() => setActiveTab('notices')}
+                >
+                    <MaterialCommunityIcons 
+                        name="bell-ring" 
+                        size={22} 
+                        color={activeTab === 'notices' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'notices' && styles.navTextActive]}>Notices</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.navItem, activeTab === 'settings' && styles.navItemActive]}
+                    onPress={() => setActiveTab('settings')}
+                >
+                    <MaterialCommunityIcons 
+                        name="cog" 
+                        size={22} 
+                        color={activeTab === 'settings' ? colors.primary : 'rgba(255,255,255,0.6)'} 
+                    />
+                    <Text style={[styles.navText, activeTab === 'settings' && styles.navTextActive]}>Settings</Text>
+                </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity style={styles.sidebarFooter} onPress={() => signOut()}>
+                <MaterialCommunityIcons name="logout" size={20} color="rgba(255,255,255,0.4)" />
+                <Text style={styles.logoutLabel}>Sign Out</Text>
+            </TouchableOpacity>
+        </View>
+    )
+
+    const TopBar = () => (
+        <View style={styles.topBar}>
+            <View style={styles.topBarLeft}>
+                <Text style={styles.pageTitle}>
+                    {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Dashboard
+                </Text>
+                <Text style={styles.pageSubtitle}>Welcome back, {profile?.full_name}</Text>
+            </View>
+            <View style={styles.topBarRight}>
+                <View style={styles.topStat}>
+                    <Text style={styles.topStatCount}>{pendingCount}</Text>
+                    <Text style={styles.topStatLabel}>Pending</Text>
+                </View>
+                <View style={styles.topStatDivider} />
+                <View style={styles.topStat}>
+                    <Text style={styles.topStatCount}>{approvedCount}</Text>
+                    <Text style={styles.topStatLabel}>Approved</Text>
+                </View>
+                <TouchableOpacity style={styles.adminAvatar}>
+                    <MaterialCommunityIcons name="shield-account" size={20} color={colors.primary} />
+                </TouchableOpacity>
+            </View>
+        </View>
+    )
+
+
+    const renderApplications = () => (
+        <>
+            <View style={styles.statsGrid}>
+                <StatCard icon="clock-outline" count={pendingCount} label="Pending" color={colors.warning} />
+                <StatCard icon="check-circle" count={approvedCount} label="Approved" color={colors.success} />
+                <StatCard icon="close-circle" count={rejectedCount} label="Rejected" color={colors.error} />
+                <StatCard icon="check-all" count={collectedCount} label="Collected" color={colors.primary} />
+            </View>
+
+            <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>New (Pending) Applications</Text>
+                <TouchableOpacity onPress={() => fetchConcessions()}>
+                    <MaterialCommunityIcons name="refresh" size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+            </View>
+
+            {loading ? (
+                <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 50 }} />
+            ) : concessions.filter(a => a.status === 'pending').length === 0 ? (
+                <View style={styles.emptyState}>
+                    <MaterialCommunityIcons name="check-all" size={64} color={colors.success} />
+                    <Text style={styles.emptyTitle}>All Caught Up!</Text>
+                    <Text style={styles.emptySubtitle}>No pending applications to review.</Text>
+                </View>
+            ) : (
+                <View style={styles.listContainer}>
+                    {concessions.filter(a => a.status === 'pending').map((app) => (
+                        <View key={app.id} style={styles.cardWrapper}>
+                            <Card style={styles.applicationCard}>
+                                <Card.Content>
+                                    <View style={styles.cardHeader}>
+                                        <View>
+                                            <Text style={styles.studentName}>{app.profiles?.full_name || 'Loading...'}</Text>
+                                            <Text style={styles.appMetadata}>#{app.id.substring(0, 8)} • {new Date(app.created_at).toLocaleDateString()}</Text>
+                                        </View>
+                                        <StatusBadge status={app.status} />
+                                    </View>
+
+                                    <View style={styles.routeBox}>
+                                        <View style={styles.routeInfo}>
+                                            <View style={[styles.routePin, { backgroundColor: colors.primary }]} />
+                                            <Text style={styles.routeStationText}>{app.from_station}</Text>
+                                        </View>
+                                        <View style={styles.routeLine} />
+                                        <View style={styles.routeInfo}>
+                                            <View style={[styles.routePin, { backgroundColor: colors.success }]} />
+                                            <Text style={styles.routeStationText}>{app.to_station}</Text>
+                                        </View>
+                                    </View>
+
+                                    <View style={styles.tagContainer}>
+                                        <View style={styles.tag}>
+                                            <MaterialCommunityIcons name="train" size={14} color={colors.textMuted} />
+                                            <Text style={styles.tagText}>{app.railway_line}</Text>
+                                        </View>
+                                        <View style={styles.tag}>
+                                            <MaterialCommunityIcons name="star" size={14} color={colors.textMuted} />
+                                            <Text style={styles.tagText}>{app.class_type}</Text>
+                                        </View>
+                                        <View style={styles.tag}>
+                                            <MaterialCommunityIcons name="calendar" size={14} color={colors.textMuted} />
+                                            <Text style={styles.tagText}>{app.duration}</Text>
+                                        </View>
+                                    </View>
+
+                                    <View style={styles.actionRow}>
+                                        <TouchableOpacity 
+                                            style={styles.btnReject}
+                                            onPress={() => { setSelectedApp(app); setActionType('rejected'); }}
+                                        >
+                                            <Text style={styles.btnRejectText}>Reject</Text>
+                                        </TouchableOpacity>
+                                        <TouchableOpacity 
+                                            style={styles.btnApprove}
+                                            onPress={() => { setSelectedApp(app); setActionType('approved'); }}
+                                        >
+                                            <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.btnGradient}>
+                                                <Text style={styles.btnApproveText}>Approve</Text>
+                                            </LinearGradient>
+                                        </TouchableOpacity>
+                                    </View>
+                                </Card.Content>
+                            </Card>
+                        </View>
+                    ))}
+                </View>
+            )}
+        </>
+    )
+
+    const renderPastApplications = () => (
+        <View style={styles.tabContainer}>
+            <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Application History</Text>
+                <Text style={styles.sectionCount}>{concessions.filter(a => a.status !== 'pending').length}</Text>
+            </View>
+
+            <View style={styles.listContainer}>
+                {concessions.filter(a => a.status !== 'pending').map((app) => (
+                    <View key={app.id} style={styles.cardWrapper}>
+                        <Card style={styles.applicationCard}>
+                            <Card.Content>
+                                <View style={styles.cardHeader}>
+                                    <View>
+                                        <Text style={styles.studentName}>{app.profiles?.full_name}</Text>
+                                        <Text style={styles.appMetadata}>{new Date(app.created_at).toLocaleDateString()}</Text>
+                                    </View>
+                                    <StatusBadge status={app.status} />
+                                </View>
+                                <View style={styles.routeBoxSmall}>
+                                    <Text style={styles.routeTextSmall}>{app.from_station} → {app.to_station}</Text>
+                                </View>
+                                {app.status === 'approved' && !app.remarks?.includes('Collected at:') && (
+                                    <TouchableOpacity 
+                                        style={styles.btnCollectPast}
+                                        onPress={() => handleMarkCollected(app)}
+                                    >
+                                        <Text style={styles.btnCollectTextSmall}>Mark Collected</Text>
+                                    </TouchableOpacity>
+                                )}
+                            </Card.Content>
+                        </Card>
+                    </View>
+                ))}
+            </View>
+        </View>
+    )
+
+    const renderAnalytics = () => (
+        <View style={styles.analyticsContainer}>
+            <Text style={styles.sectionTitle}>Dashboard Analytics</Text>
+            <View style={styles.statsGrid}>
+                <View style={[styles.statCard, { flex: 1 }]}>
+                    <Text style={styles.statLabel}>Total Applications</Text>
+                    <Text style={styles.statCount}>{concessions.length}</Text>
+                </View>
+                <View style={[styles.statCard, { flex: 1 }]}>
+                    <Text style={styles.statLabel}>Approval Rate</Text>
+                    <Text style={styles.statCount}>{concessions.length > 0 ? ((approvedCount / concessions.length) * 100).toFixed(1) : 0}%</Text>
+                </View>
+            </View>
+            {/* Placeholder for deeper analytics */}
+            <View style={styles.placeholderCard}>
+                <MaterialCommunityIcons name="chart-areaspline" size={48} color={colors.primaryLight} />
+                <Text style={styles.placeholderText}>Detailed analytics and graphs will appear here.</Text>
+            </View>
+        </View>
+    )
+
+    // Events Logic & View
+    const fetchEvents = async () => {
+        const { data } = await supabase.from('events').select('*').order('created_at', { ascending: false })
+        setEvents(data || [])
+    }
+    useEffect(() => { if (activeTab === 'events') fetchEvents() }, [activeTab])
+
+    const handleAddEvent = async () => {
+        if (!eventTitle) { Alert.alert('Error', 'Title is required'); return }
+        setIsSubmitting(true)
+        try {
+            const { error } = await supabase.from('events').insert({
+                title: eventTitle,
+                description: eventDesc,
+                event_date: new Date().toISOString()
+            })
+            if (error) throw error
+            setEventTitle(''); setEventDesc(''); setShowEventForm(false); fetchEvents()
+        } catch (e: any) { Alert.alert('Error', e.message) } finally { setIsSubmitting(false) }
+    }
+
+    const renderEvents = () => (
+        <View style={styles.tabContainer}>
+            <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Event Management</Text>
+                <Button 
+                    mode="contained" 
+                    onPress={() => setShowEventForm(!showEventForm)} 
+                    buttonColor={showEventForm ? colors.error : colors.primary}
+                    icon={showEventForm ? "close" : "plus"}
+                >
+                    {showEventForm ? "Cancel" : "Add New Event"}
+                </Button>
+            </View>
+
+            {showEventForm && (
+                <Card style={styles.inlineFormCard}>
+                    <Card.Content>
+                        <TextInput label="Event Title" value={eventTitle} onChangeText={setEventTitle} mode="outlined" style={styles.modalInput} />
+                        <TextInput label="Description" value={eventDesc} onChangeText={setEventDesc} mode="outlined" multiline numberOfLines={3} style={styles.modalInput} />
+                        <Button mode="contained" onPress={handleAddEvent} loading={isSubmitting} disabled={isSubmitting} style={{ marginTop: 10 }}>
+                            Publish Event
+                        </Button>
+                    </Card.Content>
+                </Card>
+            )}
+
+            <View style={styles.listContainer}>
+                {events.map((event) => (
+                    <View key={event.id} style={styles.cardWrapper}>
+                        <Card style={styles.applicationCard}>
+                            <Card.Content>
+                                <Text style={styles.studentName}>{event.title}</Text>
+                                <Text style={styles.appMetadata}>{new Date(event.created_at).toLocaleDateString()}</Text>
+                                <Paragraph numberOfLines={2} style={{ marginTop: 10 }}>{event.description}</Paragraph>
+                            </Card.Content>
+                        </Card>
+                    </View>
+                ))}
+            </View>
+        </View>
+    )
+
+    // Notices Logic & View
+    const fetchNotices = async () => {
+        const { data } = await supabase.from('notices').select('*').order('created_at', { ascending: false })
+        setNotices(data || [])
+    }
+    useEffect(() => { if (activeTab === 'notices') fetchNotices() }, [activeTab])
+
+    const handleAddNotice = async () => {
+        if (!noticeTitle || !noticeContent) { Alert.alert('Error', 'Title and content are required'); return }
+        setIsSubmitting(true)
+        try {
+            const { error } = await supabase.from('notices').insert({
+                title: noticeTitle,
+                content: noticeContent,
+                priority: noticePriority
+            })
+            if (error) throw error
+            setNoticeTitle(''); setNoticeContent(''); setShowNoticeForm(false); fetchNotices()
+        } catch (e: any) { Alert.alert('Error', e.message) } finally { setIsSubmitting(false) }
+    }
+
+    const renderNotices = () => (
+        <View style={styles.tabContainer}>
+            <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Notice Board</Text>
+                <Button 
+                    mode="contained" 
+                    onPress={() => setShowNoticeForm(!showNoticeForm)} 
+                    buttonColor={showNoticeForm ? colors.error : colors.primary}
+                    icon={showNoticeForm ? "close" : "plus"}
+                >
+                    {showNoticeForm ? "Cancel" : "Post Notice"}
+                </Button>
+            </View>
+
+            {showNoticeForm && (
+                <Card style={styles.inlineFormCard}>
+                    <Card.Content>
+                        <TextInput label="Notice Title" value={noticeTitle} onChangeText={setNoticeTitle} mode="outlined" style={styles.modalInput} />
+                        <TextInput label="Content" value={noticeContent} onChangeText={setNoticeContent} mode="outlined" multiline numberOfLines={3} style={styles.modalInput} />
+                        <View style={{ flexDirection: 'row', gap: 10, marginVertical: 10 }}>
+                            {['normal', 'high', 'urgent'].map(p => (
+                                <TouchableOpacity key={p} onPress={() => setNoticePriority(p)} style={[styles.priorityTab, noticePriority === p && { backgroundColor: colors.primary }]}>
+                                    <Text style={[styles.priorityTabText, noticePriority === p && { color: '#fff' }]}>{p.toUpperCase()}</Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                        <Button mode="contained" onPress={handleAddNotice} loading={isSubmitting} disabled={isSubmitting}>
+                            Broadcast Notice
+                        </Button>
+                    </Card.Content>
+                </Card>
+            )}
+
+            <View style={styles.listContainer}>
+                {notices.map((notice) => (
+                    <View key={notice.id} style={styles.cardWrapper}>
+                        <Card style={styles.applicationCard}>
+                            <Card.Content>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+                                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: notice.priority === 'urgent' ? colors.error : notice.priority === 'high' ? colors.warning : colors.success, marginRight: 8 }} />
+                                    <Text style={styles.studentName}>{notice.title}</Text>
+                                </View>
+                                <Text style={styles.appMetadata}>{new Date(notice.created_at).toLocaleDateString()}</Text>
+                                <Paragraph numberOfLines={2} style={{ marginTop: 10 }}>{notice.content}</Paragraph>
+                            </Card.Content>
+                        </Card>
+                    </View>
+                ))}
+            </View>
+        </View>
+    )
+
+    const renderSettings = () => (
+        <View style={styles.settingsContainer}>
+            <Text style={styles.sectionTitle}>Admin Settings</Text>
+            
+            <Card style={styles.settingDetailCard}>
+                <Card.Content>
+                    <View style={styles.settingsRowNoMargin}>
+                        <View style={styles.settingInfo}>
+                            <MaterialCommunityIcons name="broadcast" size={24} color={colors.primary} />
+                            <View style={{ marginLeft: 15 }}>
+                                <Text style={styles.settingTitleLarge}>Concession Application Intake</Text>
+                                <Text style={styles.settingSubtitle}>When disabled, students cannot submit new requests.</Text>
+                            </View>
+                        </View>
+                        <Switch value={intakeOpen} onValueChange={toggleIntake} color={colors.primary} />
+                    </View>
+                </Card.Content>
+            </Card>
+
+            <Card style={[styles.settingDetailCard, { marginTop: 20 }]}>
+                <Card.Content>
+                    <TouchableOpacity style={styles.settingsRowNoMargin} onPress={() => signOut()}>
+                        <View style={styles.settingInfo}>
+                            <MaterialCommunityIcons name="logout" size={24} color={colors.error} />
+                            <View style={{ marginLeft: 15 }}>
+                                <Text style={styles.settingTitleLarge}>Terminate Session</Text>
+                                <Text style={styles.settingSubtitle}>Sign out of your administrative account.</Text>
+                            </View>
+                        </View>
+                    </TouchableOpacity>
+                </Card.Content>
+            </Card>
+        </View>
+    )
 
     return (
         <View style={styles.container}>
             <StatusBar barStyle="light-content" />
 
-            <ScrollView
-                style={[styles.content, Platform.OS === 'web' ? { overflowY: 'auto', height: '100%' } as any : null]}
-                contentContainerStyle={styles.scrollContent}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}
-                showsVerticalScrollIndicator={Platform.OS === 'web'}
-            >
-                {/* Header */}
-                <LinearGradient
-                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
-                    style={styles.header}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0.5, y: 1 }}
-                >
-                    <View style={styles.headerDecor1} />
-                    <View style={styles.headerDecor2} />
-                    <View style={styles.headerDecor3} />
+            <View style={styles.mainWrapper}>
+                {IS_LARGE_SCREEN && <Sidebar />}
 
-                    <View style={styles.headerTop}>
-                        <View>
-                            <Text style={styles.greeting}>Admin Panel</Text>
-                            <Text style={styles.userName}>{profile?.full_name || 'Administrator'}</Text>
-                        </View>
-                        <View style={{ flexDirection: 'row' }}>
-                            <TouchableOpacity onPress={() => {
-                                console.log('--- ADMIN DIAGNOSTICS ---');
-                                console.log('Current User ID:', profile?.id);
-                                console.log('Current User Role:', profile?.role);
-                                console.log('Supabase session:', !!supabase.auth.getSession());
-                                fetchConcessions();
-                            }} style={[styles.logoutBtn, { marginRight: spacing.sm }]}>
-                                <MaterialCommunityIcons name="database-search" size={22} color="#FFFFFF" />
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => navigation.navigate('EventManagement' as never)}
-                                style={[styles.logoutBtn, { marginRight: spacing.sm }]}
-                            >
-                                <MaterialCommunityIcons name="calendar-edit" size={22} color="#FFFFFF" />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => signOut()} style={styles.logoutBtn}>
-                                <MaterialCommunityIcons name="logout" size={22} color="#FFFFFF" />
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-
-                    {/* Quick Actions */}
-                    <View style={styles.quickActions}>
-                        <TouchableOpacity
-                            style={styles.actionCard}
-                            onPress={() => navigation.navigate('EventManagement' as never)}
-                            activeOpacity={0.85}
-                        >
-                            <View style={[styles.actionIcon, { backgroundColor: colors.primaryLight + '20' }]}>
-                                <MaterialCommunityIcons name="calendar-plus" size={22} color={colors.primaryLight} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.actionTitle}>Manage Events</Text>
-                                <Text style={styles.actionSubtitle}>Add or remove campus events</Text>
-                            </View>
-                            <View style={styles.actionArrow}>
-                                <MaterialCommunityIcons name="chevron-right" size={16} color={colors.accent} />
-                            </View>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={[styles.actionCard, { marginTop: spacing.sm }]}
-                            onPress={() => navigation.navigate('NoticeManagement' as never)}
-                            activeOpacity={0.85}
-                        >
-                            <View style={[styles.actionIcon, { backgroundColor: colors.warning + '20' }]}>
-                                <MaterialCommunityIcons name="bell-ring" size={22} color={colors.warning} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.actionTitle}>Post Notices</Text>
-                                <Text style={styles.actionSubtitle}>Send important updates to students</Text>
-                            </View>
-                            <View style={styles.actionArrow}>
-                                <MaterialCommunityIcons name="chevron-right" size={16} color={colors.warning} />
-                            </View>
-                        </TouchableOpacity>
-                    </View>
-
-                    {/* Stats Row */}
-                    <View style={styles.statsRow}>
-                        <StatCard icon="clock-outline" count={pendingCount} label="Pending" color={colors.warning} />
-                        <StatCard icon="check-circle" count={approvedCount} label="Approved" color={colors.success} />
-                        <StatCard icon="close-circle" count={rejectedCount} label="Rejected" color={colors.error} />
-                    </View>
-
-                    {/* Intake Toggle */}
-                    <View style={styles.intakeToggleContainer}>
-                        <View style={styles.intakeToggleText}>
-                            <MaterialCommunityIcons name="train" size={24} color={intakeOpen ? colors.success : colors.error} />
-                            <View style={{ marginLeft: spacing.sm }}>
-                                <Text style={styles.intakeToggleTitle}>Concession Intake</Text>
-                                <Text style={styles.intakeToggleStatus}>{intakeOpen ? 'Currently Accepting Applications' : 'Applications Paused'}</Text>
-                            </View>
-                        </View>
-                        <Switch
-                            value={intakeOpen}
-                            onValueChange={toggleIntake}
-                            color={colors.success}
-                        />
-                    </View>
-                </LinearGradient>
-
-                <View style={styles.innerContent}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>All Applications</Text>
-                        <Text style={styles.sectionCount}>{concessions.length} total</Text>
-                    </View>
-
-                    {loading ? (
-                        <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 40 }} />
-                    ) : concessions.length === 0 ? (
-                        <View style={styles.emptyState}>
-                            <MaterialCommunityIcons name="inbox-outline" size={64} color={colors.textMuted} />
-                            <Text style={styles.emptyTitle}>No Applications</Text>
-                            <Text style={styles.emptySubtitle}>Applications will appear here</Text>
-                        </View>
-                    ) : (
-                        concessions.map((app) => {
-                            // Extract collection room from col name or remarks
-                            let collectionRoom = app.collection_room
-                            if (!collectionRoom && app.remarks && app.remarks.includes('Collect from:')) {
-                                const parts = app.remarks.split('Collect from:')
-                                if (parts.length > 1) {
-                                    collectionRoom = parts[1].trim()
-                                }
-                            }
-                            return (
-                                <View key={app.id} style={{ marginBottom: spacing.md }}>
-                                    <Card style={styles.applicationCard}>
-                                        <Card.Content>
-                                            <View style={styles.cardHeader}>
-                                                <View style={styles.appIdContainer}>
-                                                    <Text style={styles.appId}>#{app.id.substring(0, 8)}</Text>
-                                                    <Text style={styles.studentNameHeader}>{app.profiles?.full_name || 'Loading...'}</Text>
-                                                    <Text style={styles.appDate}>
-                                                        {new Date(app.created_at).toLocaleDateString()}
-                                                    </Text>
-                                                </View>
-                                                <StatusBadge status={app.status} />
-                                            </View>
-
-                                            <View style={styles.routeSection}>
-                                                <View style={styles.routePoint}>
-                                                    <View style={[styles.routeDot, { backgroundColor: colors.accent }]} />
-                                                    <Text style={styles.routeStation}>{app.from_station}</Text>
-                                                </View>
-                                                <View style={styles.routeLineHorizontal} />
-                                                <View style={styles.routePoint}>
-                                                    <View style={[styles.routeDot, { backgroundColor: colors.success }]} />
-                                                    <Text style={styles.routeStation}>{app.to_station}</Text>
-                                                </View>
-                                            </View>
-
-                                            <View style={styles.detailsRow}>
-                                                <View style={styles.detailItem}>
-                                                    <MaterialCommunityIcons name="map-search" size={16} color={colors.textMuted} />
-                                                    <Text style={styles.detailText}>{app.railway_line || 'Western'} Line</Text>
-                                                </View>
-                                                <View style={styles.detailItem}>
-                                                    <MaterialCommunityIcons name="train-car" size={16} color={colors.textMuted} />
-                                                    <Text style={styles.detailText}>{app.class_type} Class</Text>
-                                                </View>
-                                                <View style={styles.detailItem}>
-                                                    <MaterialCommunityIcons name="calendar" size={16} color={colors.textMuted} />
-                                                    <Text style={styles.detailText}>{app.duration}</Text>
-                                                </View>
-                                            </View>
-
-                                            {!!app.last_pass_id && (
-                                                <View style={styles.lastPassInfo}>
-                                                    <MaterialCommunityIcons name="history" size={14} color={colors.textMuted} />
-                                                    <Text style={styles.lastPassText}>
-                                                        Last Pass: {app.last_pass_id} ({app.last_pass_start_date} to {app.last_pass_end_date})
-                                                    </Text>
-                                                </View>
-                                            )}
-
-                                            {app.status === 'pending' && (
-                                                <View style={styles.actionButtons}>
-                                                    <TouchableOpacity
-                                                        style={[styles.actionBtn, styles.rejectBtn]}
-                                                        onPress={() => {
-                                                            setSelectedApp(app)
-                                                            setActionType('rejected')
-                                                        }}
-                                                    >
-                                                        <MaterialCommunityIcons name="close" size={18} color={colors.error} />
-                                                        <Text style={[styles.actionText, { color: colors.error }]}>Reject</Text>
-                                                    </TouchableOpacity>
-                                                    <TouchableOpacity
-                                                        style={[styles.actionBtn, styles.approveBtn]}
-                                                        onPress={() => {
-                                                            setSelectedApp(app)
-                                                            setActionType('approved')
-                                                        }}
-                                                    >
-                                                        <MaterialCommunityIcons name="check" size={18} color="#fff" />
-                                                        <Text style={styles.approveText}>Approve</Text>
-                                                    </TouchableOpacity>
-                                                </View>
-                                            )}
-
-                                            {app.status === 'approved' && !app.remarks?.includes('Collected at:') && (
-                                                <View style={styles.actionButtons}>
-                                                    <TouchableOpacity
-                                                        style={[styles.actionBtn, styles.approveBtn, { backgroundColor: colors.primary }]}
-                                                        onPress={() => handleMarkCollected(app)}
-                                                    >
-                                                        <MaterialCommunityIcons name="check-all" size={18} color="#fff" />
-                                                        <Text style={styles.approveText}>Mark Collected</Text>
-                                                    </TouchableOpacity>
-                                                </View>
-                                            )}
-
-                                            {!!collectionRoom && (
-                                                <View style={styles.roomBadge}>
-                                                    <MaterialCommunityIcons name="office-building" size={14} color={colors.success} />
-                                                    <Text style={styles.roomText}>Collect from: {collectionRoom}</Text>
-                                                </View>
-                                            )}
-                                        </Card.Content>
-                                    </Card>
+                <View style={styles.mainContent}>
+                    {IS_LARGE_SCREEN && <TopBar />}
+                    
+                    <ScrollView
+                        style={styles.contentScroll}
+                        contentContainerStyle={styles.scrollContent}
+                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+                    >
+                        {!IS_LARGE_SCREEN && (
+                            <View style={styles.mobileHeader}>
+                                <View>
+                                    <Text style={styles.greeting}>Admin</Text>
+                                    <Text style={styles.userName}>{profile?.full_name}</Text>
                                 </View>
-                            )
-                        })
-                    )}
+                                <TouchableOpacity onPress={() => signOut()} style={styles.mobileLogout}>
+                                    <MaterialCommunityIcons name="logout" size={20} color={colors.textPrimary} />
+                                </TouchableOpacity>
+                            </View>
+                        )}
+
+                        {activeTab === 'applications' && renderApplications()}
+                        {activeTab === 'past_applications' && renderPastApplications()}
+                        {activeTab === 'events' && renderEvents()}
+                        {activeTab === 'notices' && renderNotices()}
+                        {activeTab === 'analytics' && renderAnalytics()}
+                        {activeTab === 'settings' && renderSettings()}
+                    </ScrollView>
                 </View>
-            </ScrollView>
+            </View>
+
 
             {/* Action Popup Modal */}
             <Modal
@@ -602,15 +1024,60 @@ export default function AdminDashboard() {
                                     style={styles.modalInput}
                                     outlineColor={colors.surfaceLight}
                                 />
-                                <TextInput
-                                    label="Collection Timeslot"
-                                    placeholder="e.g. 10:00 AM - 12:00 PM"
-                                    value={timeslot}
-                                    onChangeText={setTimeslot}
-                                    mode="outlined"
-                                    style={styles.modalInput}
-                                    outlineColor={colors.surfaceLight}
-                                />
+                                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 5 }}>Select Collection Time (Clock)</Text>
+                                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                                            <TextInput
+                                                label="HH"
+                                                placeholder="10"
+                                                value={timeslot.split(':')[0] || ''}
+                                                onChangeText={(v) => {
+                                                    const parts = timeslot.split(':');
+                                                    setTimeslot(`${v}:${parts[1] || '00'}`);
+                                                }}
+                                                mode="outlined"
+                                                style={{ flex: 1, backgroundColor: colors.surfaceLight }}
+                                                keyboardType="numeric"
+                                                maxLength={2}
+                                            />
+                                            <Text style={{ fontSize: 20, alignSelf: 'center' }}>:</Text>
+                                            <TextInput
+                                                label="MM"
+                                                placeholder="00"
+                                                value={(timeslot.split(':')[1] || '').split(' ')[0] || ''}
+                                                onChangeText={(v) => {
+                                                    const parts = timeslot.split(':');
+                                                    const suffix = timeslot.includes('PM') ? ' PM' : ' AM';
+                                                    setTimeslot(`${parts[0] || '10'}:${v}${suffix}`);
+                                                }}
+                                                mode="outlined"
+                                                style={{ flex: 1, backgroundColor: colors.surfaceLight }}
+                                                keyboardType="numeric"
+                                                maxLength={2}
+                                            />
+                                            <TouchableOpacity 
+                                                style={[styles.ampmBtn, { backgroundColor: timeslot.includes('PM') ? colors.primary : colors.surfaceLight }]}
+                                                onPress={() => {
+                                                    const isPM = timeslot.includes('PM');
+                                                    const base = timeslot.split(' ')[0] || '10:00';
+                                                    setTimeslot(`${base} ${isPM ? 'AM' : 'PM'}`);
+                                                }}
+                                            >
+                                                <Text style={{ color: timeslot.includes('PM') ? '#fff' : colors.textPrimary, fontWeight: '800' }}>
+                                                    {timeslot.includes('PM') ? 'PM' : 'AM'}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                    <TouchableOpacity 
+                                        style={styles.wholeDayBtn}
+                                        onPress={() => setTimeslot('10:00 AM - 4:00 PM (Whole Day)')}
+                                    >
+                                        <MaterialCommunityIcons name="clock-check" size={20} color={colors.primary} />
+                                        <Text style={styles.wholeDayText}>Whole Day</Text>
+                                    </TouchableOpacity>
+                                </View>
                             </>
                         ) : (
                             <TextInput
@@ -651,430 +1118,4 @@ export default function AdminDashboard() {
     )
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.background,
-        ...Platform.select({
-            web: { height: '100vh' as any, overflow: 'hidden' as any },
-            default: {},
-        }),
-    },
-    header: {
-        paddingTop: Platform.OS === 'web' ? 28 : 60,
-        paddingHorizontal: spacing.lg,
-        paddingBottom: spacing.lg,
-        borderBottomLeftRadius: borderRadius.xxxl,
-        borderBottomRightRadius: borderRadius.xxxl,
-        overflow: 'hidden',
-    },
-    headerDecor1: {
-        position: 'absolute', top: -50, right: -40,
-        width: 180, height: 180, borderRadius: 90,
-        backgroundColor: 'rgba(255,255,255,0.06)',
-    },
-    headerDecor2: {
-        position: 'absolute', bottom: -10, left: -50,
-        width: 140, height: 140, borderRadius: 70,
-        backgroundColor: 'rgba(255,255,255,0.04)',
-    },
-    headerDecor3: {
-        position: 'absolute', top: 60, right: 60,
-        width: 50, height: 50, borderRadius: 25,
-        backgroundColor: 'rgba(255,255,255,0.03)',
-    },
-    headerTop: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: spacing.lg,
-    },
-    greeting: {
-        fontSize: 14,
-        color: 'rgba(255,255,255,0.65)',
-        fontWeight: '600',
-    },
-    userName: {
-        fontSize: 26,
-        fontWeight: '800',
-        color: '#FFFFFF',
-        letterSpacing: -0.5,
-        marginTop: 2,
-    },
-    logoutBtn: {
-        width: 42,
-        height: 42,
-        borderRadius: 14,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    statsRow: {
-        flexDirection: 'row',
-        marginHorizontal: -spacing.xs,
-    },
-    statCard: {
-        flex: 1,
-        margin: spacing.xs,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: borderRadius.xl,
-        padding: spacing.md,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    statIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: spacing.xs,
-    },
-    statCount: {
-        fontSize: 22,
-        fontWeight: '800',
-        color: '#FFFFFF',
-    },
-    statLabel: {
-        fontSize: 10,
-        color: 'rgba(255,255,255,0.6)',
-        fontWeight: '600',
-        marginTop: 1,
-    },
-    content: {
-        flex: 1,
-        minHeight: 0,
-        ...Platform.select({
-            web: { overflow: 'auto' as any },
-            default: {},
-        }),
-    },
-    innerContent: {
-        padding: spacing.lg,
-    },
-    intakeToggleContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: borderRadius.lg,
-        padding: spacing.md,
-        marginTop: spacing.sm,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    intakeToggleText: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    intakeToggleTitle: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#FFFFFF',
-    },
-    intakeToggleStatus: {
-        fontSize: 12,
-        color: 'rgba(255,255,255,0.7)',
-        marginTop: 2,
-    },
-    scrollContent: {
-        paddingBottom: 100,
-        flexGrow: 1,
-    },
-    sectionHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: spacing.md,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-    },
-    sectionCount: {
-        fontSize: 14,
-        color: colors.textMuted,
-    },
-    emptyState: {
-        alignItems: 'center',
-        paddingVertical: spacing.xxl,
-    },
-    emptyTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-        marginTop: spacing.md,
-    },
-    emptySubtitle: {
-        fontSize: 14,
-        color: colors.textMuted,
-        marginTop: spacing.xs,
-    },
-    applicationCard: {
-        backgroundColor: colors.surface,
-        borderRadius: borderRadius.lg,
-        marginBottom: spacing.md,
-        borderWidth: 1,
-        borderColor: colors.purpleBorder,
-        ...Platform.select({
-            web: { boxShadow: '0 2px 12px rgba(124, 58, 237, 0.06)' },
-            default: { elevation: 2, shadowColor: colors.accent, shadowOpacity: 0.08 }
-        }),
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: spacing.md,
-    },
-    appIdContainer: {},
-    appId: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-    },
-    appDate: {
-        fontSize: 12,
-        color: colors.textMuted,
-        marginTop: 2,
-    },
-    statusBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: borderRadius.full,
-    },
-    statusText: {
-        fontSize: 11,
-        fontWeight: 'bold',
-        color: '#fff',
-        marginLeft: 4,
-    },
-    routeSection: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: spacing.md,
-        padding: spacing.sm,
-        backgroundColor: colors.surfaceLight,
-        borderRadius: borderRadius.md,
-        borderWidth: 1,
-        borderColor: colors.purpleBorder,
-    },
-    routePoint: {
-        flex: 1,
-        alignItems: 'center',
-    },
-    routeDot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-        marginBottom: spacing.xs,
-    },
-    routeStation: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: colors.textPrimary,
-        textAlign: 'center',
-    },
-    routeLineHorizontal: {
-        width: 40,
-        height: 2,
-        backgroundColor: colors.textMuted,
-    },
-    detailsRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        marginBottom: spacing.md,
-    },
-    lastPassInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors.surfaceLight,
-        padding: spacing.xs,
-        borderRadius: borderRadius.sm,
-        marginBottom: spacing.md,
-    },
-    lastPassText: {
-        fontSize: 12,
-        color: colors.textSecondary,
-        marginLeft: 4,
-    },
-    detailItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginRight: spacing.lg,
-    },
-    detailText: {
-        fontSize: 13,
-        color: colors.textSecondary,
-        marginLeft: spacing.xs,
-    },
-    actionButtons: {
-        flexDirection: 'row',
-        borderTopWidth: 1,
-        borderTopColor: colors.purpleBorder,
-        paddingTop: spacing.md,
-        marginTop: spacing.sm,
-    },
-    actionBtn: {
-        flex: 1,
-        marginHorizontal: spacing.xs,
-    },
-    rejectBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: spacing.sm,
-        borderRadius: borderRadius.md,
-        borderWidth: 1,
-        borderColor: colors.error,
-    },
-    actionText: {
-        fontSize: 14,
-        fontWeight: '600',
-        marginLeft: spacing.xs,
-    },
-    approveBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: spacing.sm,
-        borderRadius: borderRadius.md,
-        backgroundColor: colors.success,
-    },
-    approveText: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#fff',
-        marginLeft: spacing.xs,
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(74, 26, 138, 0.4)',
-        justifyContent: 'center',
-        padding: spacing.xl,
-    },
-    modalContent: {
-        backgroundColor: colors.surface,
-        borderRadius: borderRadius.xl,
-        padding: spacing.xl,
-        borderWidth: 1,
-        borderColor: colors.purpleBorder,
-        ...Platform.select({
-            web: { boxShadow: '0 8px 32px rgba(124, 58, 237, 0.15)' },
-            default: { elevation: 16 }
-        }),
-    },
-    modalSub: {
-        color: colors.textSecondary,
-        marginBottom: spacing.lg,
-    },
-    modalInput: {
-        backgroundColor: colors.surfaceLight,
-        marginBottom: spacing.xl,
-    },
-    modalButtons: {
-        flexDirection: 'row',
-        justifyContent: 'flex-end',
-    },
-    roomBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: spacing.md,
-        padding: spacing.sm,
-        backgroundColor: 'rgba(16,185,129,0.08)',
-        borderRadius: borderRadius.md,
-        borderWidth: 1,
-        borderColor: 'rgba(16,185,129,0.2)',
-    },
-    roomText: {
-        color: colors.success,
-        fontSize: 13,
-        fontWeight: 'bold',
-        marginLeft: spacing.sm,
-    },
-    quickActions: {
-        marginBottom: spacing.lg,
-    },
-    actionCard: {
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: borderRadius.xl,
-        padding: spacing.md + 2,
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    actionIcon: {
-        width: 44,
-        height: 44,
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: spacing.md,
-    },
-    actionArrow: {
-        width: 28,
-        height: 28,
-        borderRadius: 8,
-        backgroundColor: 'rgba(255,255,255,0.08)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    actionTitle: {
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#FFFFFF',
-    },
-    actionSubtitle: {
-        fontSize: 12,
-        color: 'rgba(255,255,255,0.6)',
-    },
-    studentNameHeader: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        color: colors.accent,
-        marginTop: 2,
-    },
-    studentInfoBox: {
-        backgroundColor: colors.surfaceLight,
-        borderRadius: borderRadius.md,
-        padding: spacing.md,
-        marginBottom: spacing.lg,
-        borderWidth: 1,
-        borderColor: colors.purpleBorder,
-    },
-    infoTitle: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-        marginBottom: spacing.sm,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.purpleBorder,
-        paddingBottom: 4,
-    },
-    infoGrid: {
-        flexDirection: 'row',
-        marginBottom: spacing.sm,
-    },
-    infoCol: {
-        flex: 1,
-    },
-    infoLabel: {
-        fontSize: 10,
-        color: colors.textMuted,
-        textTransform: 'uppercase',
-    },
-    infoValue: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: colors.textPrimary,
-    },
-})
-
+

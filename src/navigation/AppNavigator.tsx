@@ -14,17 +14,17 @@ import { colors, borderRadius, spacing } from '../constants/theme'
 const Stack = createStackNavigator()
 const Tab = createBottomTabNavigator()
 
-// Custom dark theme for navigation
+// Custom theme for navigation
 const NavigationTheme = {
     ...DefaultTheme,
-    dark: true,
+    dark: false,
     colors: {
         ...DefaultTheme.colors,
-        primary: colors.accent,
+        primary: colors.primary,
         background: colors.background,
         card: colors.surface,
         text: colors.textPrimary,
-        border: colors.surfaceLight,
+        border: colors.purpleBorder,
     },
 }
 
@@ -52,18 +52,19 @@ function StudentTabs() {
                 tabBarInactiveTintColor: colors.textMuted,
                 tabBarStyle: {
                     backgroundColor: colors.surface,
-                    borderTopWidth: 0,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.border,
                     height: 70,
                     paddingBottom: 10,
                     paddingTop: 10,
                     ...(Platform.OS === 'web' ? {
-                        boxShadow: '0 -5px 10px rgba(124,58,237,0.1)',
+                        boxShadow: '0 -4px 20px rgba(10,22,40,0.06)',
                     } : {
-                        elevation: 20,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: -5 },
-                        shadowOpacity: 0.3,
-                        shadowRadius: 10,
+                        elevation: 15,
+                        shadowColor: '#0A1628',
+                        shadowOffset: { width: 0, height: -4 },
+                        shadowOpacity: 0.08,
+                        shadowRadius: 12,
                     })
                 },
                 tabBarLabelStyle: {
@@ -103,10 +104,10 @@ export default function AppNavigator() {
             <View style={styles.loadingContainer}>
                 <View style={styles.loadingContent}>
                     <View style={styles.loadingLogo}>
-                        <MaterialCommunityIcons name="train" size={48} color={colors.accent} />
+                        <MaterialCommunityIcons name="train" size={48} color={colors.primary} />
                     </View>
-                    <Text style={styles.loadingTitle}>PVPPCOE&VA</Text>
-                    <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 30 }} />
+                    <Text style={styles.loadingTitle}>PVPPCOE & VA</Text>
+                    <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 30 }} />
                 </View>
             </View>
         )
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
         width: 100,
         height: 100,
         borderRadius: 30,
-        backgroundColor: colors.purpleTint,
+        backgroundColor: 'rgba(0, 212, 170, 0.12)',
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 20,
@@ -203,6 +204,6 @@ const styles = StyleSheet.create({
         backgroundColor: colors.purpleTint,
         paddingHorizontal: 16,
         paddingVertical: 6,
-        borderRadius: 20,
+        borderRadius: 16,
     },
 })

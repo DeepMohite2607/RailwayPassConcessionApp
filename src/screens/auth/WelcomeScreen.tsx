@@ -1,153 +1,152 @@
 import React, { useEffect, useRef } from 'react'
 import { View, StyleSheet, TouchableOpacity, StatusBar, Dimensions, Animated, Platform } from 'react-native'
-import { Text, Title, Paragraph } from 'react-native-paper'
+import { Text, Title } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { colors, spacing, borderRadius } from '../../constants/theme'
+import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 
 const { width, height } = Dimensions.get('window')
 
 export default function WelcomeScreen() {
     const navigation = useNavigation()
 
-    // Animations
     const logoScale = useRef(new Animated.Value(0)).current
-    const logoRotate = useRef(new Animated.Value(0)).current
     const titleOpacity = useRef(new Animated.Value(0)).current
     const titleSlide = useRef(new Animated.Value(30)).current
     const subtitleOpacity = useRef(new Animated.Value(0)).current
     const cardOpacity1 = useRef(new Animated.Value(0)).current
-    const cardSlide1 = useRef(new Animated.Value(60)).current
+    const cardSlide1 = useRef(new Animated.Value(50)).current
     const cardOpacity2 = useRef(new Animated.Value(0)).current
-    const cardSlide2 = useRef(new Animated.Value(60)).current
+    const cardSlide2 = useRef(new Animated.Value(50)).current
     const footerOpacity = useRef(new Animated.Value(0)).current
     const pulseAnim = useRef(new Animated.Value(1)).current
 
     useEffect(() => {
-        // Orchestrated entrance animation sequence
         Animated.sequence([
-            // Logo bounces in
-            Animated.spring(logoScale, {
-                toValue: 1,
-                friction: 5,
-                tension: 80,
-                useNativeDriver: true,
-            }),
-            // Title fades and slides up
+            Animated.spring(logoScale, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
             Animated.parallel([
                 Animated.timing(titleOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
                 Animated.timing(titleSlide, { toValue: 0, duration: 400, useNativeDriver: true }),
             ]),
-            // Subtitle fades in
             Animated.timing(subtitleOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
-            // Cards stagger in
-            Animated.stagger(150, [
+            Animated.stagger(120, [
                 Animated.parallel([
                     Animated.timing(cardOpacity1, { toValue: 1, duration: 400, useNativeDriver: true }),
-                    Animated.spring(cardSlide1, { toValue: 0, friction: 8, useNativeDriver: true }),
+                    Animated.spring(cardSlide1, { toValue: 0, friction: 7, useNativeDriver: true }),
                 ]),
                 Animated.parallel([
                     Animated.timing(cardOpacity2, { toValue: 1, duration: 400, useNativeDriver: true }),
-                    Animated.spring(cardSlide2, { toValue: 0, friction: 8, useNativeDriver: true }),
+                    Animated.spring(cardSlide2, { toValue: 0, friction: 7, useNativeDriver: true }),
                 ]),
             ]),
-            // Footer
             Animated.timing(footerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
         ]).start()
 
-        // Continuous subtle pulse on logo
         Animated.loop(
             Animated.sequence([
-                Animated.timing(pulseAnim, { toValue: 1.05, duration: 1500, useNativeDriver: true }),
-                Animated.timing(pulseAnim, { toValue: 1, duration: 1500, useNativeDriver: true }),
+                Animated.timing(pulseAnim, { toValue: 1.04, duration: 2000, useNativeDriver: true }),
+                Animated.timing(pulseAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
             ])
         ).start()
     }, [])
-
-    const spin = logoRotate.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0deg', '360deg'],
-    })
 
     return (
         <View style={styles.container}>
             <StatusBar barStyle="dark-content" />
 
-            {/* Background gradient circles */}
-            <View style={styles.bgCircle1} />
-            <View style={styles.bgCircle2} />
-            <View style={styles.bgCircle3} />
+            {/* Background blobs */}
+            <View style={styles.blob1} />
+            <View style={styles.blob2} />
+            <View style={styles.blob3} />
 
             <View style={styles.logoSection}>
                 <Animated.View style={[
-                    styles.logoContainer,
+                    styles.logoShadow,
                     { transform: [{ scale: Animated.multiply(logoScale, pulseAnim) }] }
                 ]}>
                     <LinearGradient
-                        colors={[colors.primary, colors.primaryDark]}
-                        style={styles.logoGradient}
+                        colors={gradients.header as [string, string, ...string[]]}
+                        style={styles.logoOuter}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                     >
-                        <MaterialCommunityIcons name="train" size={56} color="#FFFFFF" />
+                        <MaterialCommunityIcons name="train" size={44} color="#FFFFFF" />
                     </LinearGradient>
                 </Animated.View>
+
                 <Animated.View style={{ opacity: titleOpacity, transform: [{ translateY: titleSlide }] }}>
                     <Title style={styles.appTitle}>PVPPCOE&VA</Title>
                 </Animated.View>
-                <Animated.View style={{ opacity: subtitleOpacity }}>
-                    <Paragraph style={styles.collegeFullName}>Padmabhushan Vasantdada Patil Pratishthan College Of Engineering and Visual Arts</Paragraph>
-                    <Text style={styles.tagline}>Smart Railway Concession Portal</Text>
+                <Animated.View style={{ opacity: subtitleOpacity, alignItems: 'center' }}>
+                    <Text style={styles.college}>
+                        Padmabhushan Vasantdada Patil Pratishthan{'\n'}College Of Engineering & Visual Arts
+                    </Text>
+                    <View style={styles.pillBadge}>
+                        <MaterialCommunityIcons name="train" size={13} color={colors.primary} />
+                        <Text style={styles.pillText}>Smart Railway Concession Portal</Text>
+                    </View>
                 </Animated.View>
             </View>
 
-            <View style={styles.selectionSection}>
+            <View style={styles.cardSection}>
                 <Animated.View style={{ opacity: cardOpacity1, transform: [{ translateY: cardSlide1 }] }}>
-                    <Text style={styles.selectionTitle}>Continue as</Text>
+                    <Text style={styles.cardSectionTitle}>Get Started</Text>
                 </Animated.View>
 
-                <Animated.View style={{ opacity: cardOpacity1, transform: [{ translateY: cardSlide1 }] }}>
-                    <TouchableOpacity
-                        style={styles.card}
-                        onPress={() => navigation.navigate('StudentLogin' as never)}
-                        activeOpacity={0.7}
-                    >
-                        <View style={styles.cardInner}>
-                            <View style={[styles.iconBox, { backgroundColor: 'rgba(124, 58, 237, 0.1)' }]}>
-                                <MaterialCommunityIcons name="school-outline" size={30} color={colors.accent} />
+                {Platform.OS !== 'web' && (
+                    <Animated.View style={{ opacity: cardOpacity1, transform: [{ translateY: cardSlide1 }] }}>
+                        <TouchableOpacity
+                            style={styles.optionCard}
+                            onPress={() => navigation.navigate('StudentLogin' as never)}
+                            activeOpacity={0.75}
+                        >
+                            <LinearGradient
+                                colors={['rgba(99,103,255,0.05)', 'rgba(201,190,255,0.05)']}
+                                style={StyleSheet.absoluteFillObject}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                            />
+                            <View style={[styles.optionIcon, { backgroundColor: 'rgba(99,103,255,0.10)' }]}>
+                                <MaterialCommunityIcons name="school-outline" size={26} color={colors.primary} />
                             </View>
-                            <View style={styles.cardText}>
-                                <Text style={styles.roleTitle}>Student</Text>
-                                <Text style={styles.roleDesc}>Apply for concessions and view campus events</Text>
+                            <View style={styles.optionText}>
+                                <Text style={styles.optionTitle}>Student Portal</Text>
+                                <Text style={styles.optionDesc}>Apply for concessions & view events</Text>
                             </View>
-                            <View style={styles.arrowCircle}>
-                                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.accent} />
+                            <View style={styles.optionArrow}>
+                                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.primary} />
                             </View>
-                        </View>
-                    </TouchableOpacity>
-                </Animated.View>
+                        </TouchableOpacity>
+                    </Animated.View>
+                )}
 
-                <Animated.View style={{ opacity: cardOpacity2, transform: [{ translateY: cardSlide2 }] }}>
-                    <TouchableOpacity
-                        style={styles.card}
-                        onPress={() => navigation.navigate('AdminLogin' as never)}
-                        activeOpacity={0.7}
-                    >
-                        <View style={styles.cardInner}>
-                            <View style={[styles.iconBox, { backgroundColor: 'rgba(74, 26, 138, 0.1)' }]}>
-                                <MaterialCommunityIcons name="shield-check-outline" size={30} color={colors.primaryDark} />
+                {Platform.OS === 'web' && (
+                    <Animated.View style={{ opacity: cardOpacity2, transform: [{ translateY: cardSlide2 }] }}>
+                        <TouchableOpacity
+                            style={styles.optionCard}
+                            onPress={() => navigation.navigate('AdminLogin' as never)}
+                            activeOpacity={0.75}
+                        >
+                            <LinearGradient
+                                colors={['rgba(255,219,253,0.12)', 'rgba(201,190,255,0.06)']}
+                                style={StyleSheet.absoluteFillObject}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                            />
+                            <View style={[styles.optionIcon, { backgroundColor: 'rgba(255,219,253,0.20)' }]}>
+                                <MaterialCommunityIcons name="shield-check-outline" size={26} color={colors.primaryDark} />
                             </View>
-                            <View style={styles.cardText}>
-                                <Text style={styles.roleTitle}>Administrator</Text>
-                                <Text style={styles.roleDesc}>Manage applications and campus notices</Text>
+                            <View style={styles.optionText}>
+                                <Text style={styles.optionTitle}>Admin Portal</Text>
+                                <Text style={styles.optionDesc}>Manage applications & notices</Text>
                             </View>
-                            <View style={styles.arrowCircle}>
+                            <View style={styles.optionArrow}>
                                 <MaterialCommunityIcons name="chevron-right" size={20} color={colors.primaryDark} />
                             </View>
-                        </View>
-                    </TouchableOpacity>
-                </Animated.View>
+                        </TouchableOpacity>
+                    </Animated.View>
+                )}
             </View>
 
             <Animated.View style={[styles.footer, { opacity: footerOpacity }]}>
@@ -158,158 +157,76 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.background,
-        justifyContent: 'center',
+    container: { flex: 1, backgroundColor: colors.background, justifyContent: 'center' },
+
+    blob1: {
+        position: 'absolute', top: -100, right: -80,
+        width: 280, height: 280, borderRadius: 140,
+        backgroundColor: 'rgba(99,103,255,0.06)',
     },
-    bgCircle1: {
-        position: 'absolute',
-        top: -100,
-        right: -80,
-        width: 300,
-        height: 300,
-        borderRadius: 150,
-        backgroundColor: 'rgba(124, 58, 237, 0.06)',
+    blob2: {
+        position: 'absolute', bottom: -60, left: -100,
+        width: 240, height: 240, borderRadius: 120,
+        backgroundColor: 'rgba(255,219,253,0.12)',
     },
-    bgCircle2: {
-        position: 'absolute',
-        bottom: -50,
-        left: -100,
-        width: 250,
-        height: 250,
-        borderRadius: 125,
-        backgroundColor: 'rgba(139, 92, 246, 0.05)',
+    blob3: {
+        position: 'absolute', top: height * 0.38, left: width * 0.5,
+        width: 140, height: 140, borderRadius: 70,
+        backgroundColor: 'rgba(201,190,255,0.08)',
     },
-    bgCircle3: {
-        position: 'absolute',
-        top: height * 0.4,
-        left: width * 0.6,
-        width: 180,
-        height: 180,
-        borderRadius: 90,
-        backgroundColor: 'rgba(124, 58, 237, 0.04)',
-    },
-    logoSection: {
-        alignItems: 'center',
-        marginBottom: spacing.xxl,
-    },
-    logoContainer: {
+
+    logoSection: { alignItems: 'center', marginBottom: spacing.xxl },
+    logoShadow: {
         marginBottom: spacing.lg,
         ...Platform.select({
-            web: {
-                boxShadow: '0 12px 40px rgba(124, 58, 237, 0.3)',
-            },
-            default: {
-                elevation: 15,
-                shadowColor: colors.accent,
-                shadowOffset: { width: 0, height: 12 },
-                shadowOpacity: 0.3,
-                shadowRadius: 20,
-            }
+            web: { boxShadow: '0 14px 44px rgba(99,103,255,0.28)' },
+            default: { elevation: 14, shadowColor: colors.primary, shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.28, shadowRadius: 22 },
         }),
     },
-    logoGradient: {
-        width: 110,
-        height: 110,
-        borderRadius: 35,
-        justifyContent: 'center',
-        alignItems: 'center',
+    logoOuter: {
+        width: 100, height: 100, borderRadius: 30,
+        justifyContent: 'center', alignItems: 'center',
     },
-    appTitle: {
-        fontSize: 38,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-        letterSpacing: -1,
+    appTitle: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+    college: {
+        fontSize: 12.5, color: colors.textSecondary, textAlign: 'center',
+        paddingHorizontal: spacing.xl, marginBottom: spacing.sm, lineHeight: 19, fontWeight: '500',
     },
-    collegeFullName: {
-        fontSize: 13,
-        color: colors.textSecondary,
-        textAlign: 'center',
-        paddingHorizontal: spacing.xl,
-        marginBottom: spacing.xs,
-        fontWeight: '500',
+    pillBadge: {
+        flexDirection: 'row', alignItems: 'center',
+        backgroundColor: 'rgba(99,103,255,0.07)',
+        paddingHorizontal: 14, paddingVertical: 6,
+        borderRadius: borderRadius.full,
+        borderWidth: 1, borderColor: 'rgba(99,103,255,0.12)',
     },
-    tagline: {
-        fontSize: 15,
-        color: colors.accent,
-        fontWeight: '600',
-        textAlign: 'center',
-    },
-    selectionSection: {
-        paddingHorizontal: spacing.xl,
-    },
-    selectionTitle: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: colors.textPrimary,
-        marginBottom: spacing.lg,
-        textAlign: 'center',
-    },
-    card: {
-        marginBottom: spacing.md,
-        borderRadius: borderRadius.xl,
-        overflow: 'hidden',
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.purpleBorder,
+    pillText: { fontSize: 12, fontWeight: '700', color: colors.primary, marginLeft: 6, letterSpacing: 0.3 },
+
+    cardSection: { paddingHorizontal: spacing.xl },
+    cardSectionTitle: { fontSize: 20, fontWeight: '800', color: colors.textPrimary, marginBottom: spacing.md },
+
+    optionCard: {
+        marginBottom: spacing.md, borderRadius: borderRadius.xl,
+        overflow: 'hidden', backgroundColor: colors.surface,
+        flexDirection: 'row', alignItems: 'center', padding: spacing.lg,
+        borderWidth: 1.5, borderColor: colors.border,
         ...Platform.select({
-            web: {
-                boxShadow: '0 4px 20px rgba(124, 58, 237, 0.08)',
-            },
-            default: {
-                elevation: 4,
-                shadowColor: colors.accent,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.1,
-                shadowRadius: 12,
-            }
+            web: { boxShadow: '0 3px 18px rgba(99,103,255,0.06)' },
+            default: { elevation: 3, shadowColor: colors.primary, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 14 },
         }),
     },
-    cardInner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: spacing.lg,
+    optionIcon: {
+        width: 50, height: 50, borderRadius: 16,
+        justifyContent: 'center', alignItems: 'center', marginRight: spacing.md,
     },
-    iconBox: {
-        width: 56,
-        height: 56,
-        borderRadius: 18,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: spacing.lg,
+    optionText: { flex: 1 },
+    optionTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 2 },
+    optionDesc: { fontSize: 13, color: colors.textSecondary, lineHeight: 17 },
+    optionArrow: {
+        width: 36, height: 36, borderRadius: 12,
+        backgroundColor: colors.surfaceLight,
+        justifyContent: 'center', alignItems: 'center',
     },
-    cardText: {
-        flex: 1,
-    },
-    roleTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-        marginBottom: 2,
-    },
-    roleDesc: {
-        fontSize: 13,
-        color: colors.textSecondary,
-        lineHeight: 18,
-    },
-    arrowCircle: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: colors.purpleTint,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    footer: {
-        position: 'absolute',
-        bottom: 50,
-        width: '100%',
-        alignItems: 'center',
-    },
-    footerText: {
-        fontSize: 12,
-        color: colors.textMuted,
-        letterSpacing: 1,
-    },
+
+    footer: { position: 'absolute', bottom: 40, width: '100%', alignItems: 'center' },
+    footerText: { fontSize: 11, color: colors.textMuted, letterSpacing: 1.2, fontWeight: '600', textTransform: 'uppercase' },
 })

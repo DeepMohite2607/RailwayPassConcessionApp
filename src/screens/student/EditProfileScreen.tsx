@@ -101,7 +101,7 @@ export default function EditProfileScreen() {
             {/* Header */}
             <View style={styles.headerWrap}>
                 <LinearGradient
-                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                    colors={[colors.primary, colors.primaryDark, '#3D40B8']}
                     style={styles.header}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0.5, y: 1 }}

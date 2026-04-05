@@ -6,7 +6,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { supabase, isSupabaseConfigured } from '../../services/supabase'
 import { useAuthStore } from '../../context/useAuthStore'
-import { colors, spacing, borderRadius } from '../../constants/theme'
+import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 
 const { width } = Dimensions.get('window')
 
@@ -100,6 +100,27 @@ export default function ConcessionForm() {
             setErrors(prev => ({ ...prev, lastPassId: '' }))
         }
     }
+
+    // Auto-format Date: Only allow numbers and auto-insert dashes for YYYY-MM-DD
+    const handleDateChange = (text: string) => {
+        // Remove everything except numbers
+        let clean = text.replace(/[^\d]/g, '')
+        
+        // Auto-insert dashes
+        let formatted = clean
+        if (clean.length > 4) {
+            formatted = clean.slice(0, 4) + '-' + clean.slice(4)
+        }
+        if (clean.length > 6) {
+            formatted = formatted.slice(0, 7) + '-' + clean.slice(6, 8)
+        }
+        
+        // Limit to 10 chars (YYYY-MM-DD)
+        if (formatted.length <= 10) {
+            setDateModalValue(formatted)
+        }
+    }
+
 
     // Date formatting helpers
     const formatDateDisplay = (dateStr: string) => {
@@ -435,7 +456,7 @@ export default function ConcessionForm() {
                 <StatusBar barStyle="light-content" />
                 <View style={styles.headerWrap}>
                     <LinearGradient
-                        colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                        colors={[colors.primary, colors.primaryDark, '#3D40B8']}
                         style={styles.header}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 0.5, y: 1 }}
@@ -482,7 +503,7 @@ export default function ConcessionForm() {
                 <StatusBar barStyle="light-content" />
                 <View style={styles.headerWrap}>
                     <LinearGradient
-                        colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                        colors={[colors.primary, colors.primaryDark, '#3D40B8']}
                         style={styles.header}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 0.5, y: 1 }}
@@ -535,16 +556,21 @@ export default function ConcessionForm() {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" />
 
+            {/* Decorative Background Blobs */}
+            <View style={styles.backgroundBlob1} />
+            <View style={styles.backgroundBlob2} />
+
             {/* Header */}
             <View style={styles.headerWrap}>
                 <LinearGradient
-                    colors={[colors.primary, colors.primaryDark, '#2D1066']}
+                    colors={gradients.header as [string, string, ...string[]]}
                     style={styles.header}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 0.5, y: 1 }}
                 >
                     <View style={styles.headerDecor1} />
                     <View style={styles.headerDecor2} />
+
 
                     <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
                         <View style={styles.headerRow}>
@@ -825,14 +851,14 @@ export default function ConcessionForm() {
                         <Text style={modalStyles.hint}>Enter date in YYYY-MM-DD format</Text>
                         <TextInput
                             value={dateModalValue}
-                            onChangeText={setDateModalValue}
-                            placeholder="2025-01-15"
+                            onChangeText={handleDateChange}
+                            placeholder="YYYY-MM-DD"
                             style={modalStyles.input}
                             mode="outlined"
                             outlineColor={colors.purpleBorder}
                             activeOutlineColor={colors.accent}
                             textColor={colors.textPrimary}
-                            keyboardType="numbers-and-punctuation"
+                            keyboardType="numeric"
                             maxLength={10}
                             autoFocus
                             theme={{ colors: { onSurfaceVariant: colors.textMuted } }}
@@ -896,14 +922,26 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     headerDecor1: {
-        position: 'absolute', top: -40, right: -30,
-        width: 160, height: 160, borderRadius: 80,
-        backgroundColor: 'rgba(255,255,255,0.06)',
+        position: 'absolute', top: -30, right: -40,
+        width: 200, height: 200, borderRadius: 100,
+        backgroundColor: 'rgba(255,219,253,0.15)', // Pink blob
     },
     headerDecor2: {
-        position: 'absolute', bottom: 20, left: -40,
-        width: 120, height: 120, borderRadius: 60,
-        backgroundColor: 'rgba(255,255,255,0.04)',
+        position: 'absolute', bottom: -50, left: -20,
+        width: 140, height: 140, borderRadius: 70,
+        backgroundColor: 'rgba(201,190,255,0.12)', // Lavender blob
+    },
+    backgroundBlob1: {
+        position: 'absolute', top: '25%', left: -60,
+        width: 240, height: 240, borderRadius: 120,
+        backgroundColor: colors.pinkSurface,
+        opacity: 0.4, transform: [{ scale: 1.5 }],
+    },
+    backgroundBlob2: {
+        position: 'absolute', bottom: '10%', right: -80,
+        width: 300, height: 300, borderRadius: 150,
+        backgroundColor: colors.purpleTint,
+        opacity: 0.3, transform: [{ scale: 1.2 }],
     },
     headerRow: {
         flexDirection: 'row',
