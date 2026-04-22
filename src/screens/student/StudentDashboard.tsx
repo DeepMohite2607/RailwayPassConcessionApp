@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Dimensi
 import { LinearGradient } from 'expo-linear-gradient'
 import { Text, ActivityIndicator, Snackbar } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native'
 import { useAuthStore } from '../../context/useAuthStore'
 import { supabase } from '../../services/supabase'
@@ -10,6 +11,9 @@ import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
 import { Concession } from '../../types'
 
 const { width } = Dimensions.get('window')
+const APPROVAL_NOTIFICATION_KEY = 'student_approved_concession_notified_ids'
+const EVENT_NOTIFICATION_KEY = 'student_event_notified_ids'
+const NOTICE_NOTIFICATION_KEY = 'student_notice_notified_ids'
 
 function StatCard({ icon, count, label, color, delay }: any) {
     const anim = useRef(new Animated.Value(0)).current
@@ -125,6 +129,85 @@ export default function StudentDashboard() {
 
     const hFade = useRef(new Animated.Value(0)).current
     const hSlide = useRef(new Animated.Value(-20)).current
+
+    const getNotifiedIds = useCallback(async () => {
+        try {
+            const raw = await AsyncStorage.getItem(APPROVAL_NOTIFICATION_KEY)
+            return raw ? (JSON.parse(raw) as string[]) : []
+        } catch {
+            return []
+        }
+    }, [])
+
+    const setNotifiedIds = useCallback(async (ids: string[]) => {
+        await AsyncStorage.setItem(APPROVAL_NOTIFICATION_KEY, JSON.stringify(ids))
+    }, [])
+
+    const getEntityNotifiedIds = useCallback(async (key: string) => {
+        try {
+            const raw = await AsyncStorage.getItem(key)
+            return raw ? (JSON.parse(raw) as string[]) : []
+        } catch {
+            return []
+        }
+    }, [])
+
+    const setEntityNotifiedIds = useCallback(async (key: string, ids: string[]) => {
+        const unique = Array.from(new Set(ids)).slice(-100)
+        await AsyncStorage.setItem(key, JSON.stringify(unique))
+    }, [])
+
+    const notifyIfNewEntity = useCallback(async (key: string, id: string, message: string) => {
+        if (!id) return
+        const ids = await getEntityNotifiedIds(key)
+        if (ids.includes(id)) return
+        setToastMsg(message)
+        setShowToast(true)
+        await setEntityNotifiedIds(key, [...ids, id])
+    }, [getEntityNotifiedIds, setEntityNotifiedIds])
+
+    const checkLatestAnnouncements = useCallback(async () => {
+        try {
+            const [{ data: latestEvent }, { data: latestNotice }] = await Promise.all([
+                supabase.from('events').select('id,title').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('notices').select('id,title').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+            ])
+
+            if (latestEvent?.id) {
+                const eventIds = await getEntityNotifiedIds(EVENT_NOTIFICATION_KEY)
+                if (!eventIds.includes(latestEvent.id)) {
+                    setToastMsg(`New event: ${latestEvent.title || 'Campus event posted'}`)
+                    setShowToast(true)
+                    await setEntityNotifiedIds(EVENT_NOTIFICATION_KEY, [...eventIds, latestEvent.id])
+                    return
+                }
+            }
+
+            if (latestNotice?.id) {
+                const noticeIds = await getEntityNotifiedIds(NOTICE_NOTIFICATION_KEY)
+                if (!noticeIds.includes(latestNotice.id)) {
+                    setToastMsg(`New notice: ${latestNotice.title || 'College update posted'}`)
+                    setShowToast(true)
+                    await setEntityNotifiedIds(NOTICE_NOTIFICATION_KEY, [...noticeIds, latestNotice.id])
+                }
+            }
+        } catch (e) {
+            console.error('Announcement notification check failed:', e)
+        }
+    }, [getEntityNotifiedIds, setEntityNotifiedIds])
+
+    const notifyForApprovedConcessions = useCallback(async (apps: Concession[]) => {
+        const approvedApps = apps.filter((app) => app.status === 'approved')
+        if (!approvedApps.length) return
+
+        const notifiedIds = await getNotifiedIds()
+        const newlyApproved = approvedApps.find((app) => !notifiedIds.includes(app.id))
+        if (!newlyApproved) return
+
+        setToastMsg('Your concession request has been approved.')
+        setShowToast(true)
+        await setNotifiedIds([...notifiedIds, newlyApproved.id])
+    }, [getNotifiedIds, setNotifiedIds])
     useEffect(() => {
         Animated.parallel([
             Animated.timing(hFade, { toValue: 1, duration: 500, useNativeDriver: true }),
@@ -136,25 +219,45 @@ export default function StudentDashboard() {
         if (!user?.id) return
         try {
             const { data } = await supabase.from('concessions').select('*').eq('student_id', user.id).order('created_at', { ascending: false })
-            setConcessions(data || [])
+            const rows = data || []
+            setConcessions(rows)
+            await notifyForApprovedConcessions(rows)
         } catch (e) { console.error(e) }
         finally { setLoading(false) }
-    }, [user?.id])
+    }, [user?.id, notifyForApprovedConcessions])
 
-    useFocusEffect(useCallback(() => { fetchConcessions() }, [fetchConcessions]))
+    useFocusEffect(useCallback(() => {
+        fetchConcessions()
+        checkLatestAnnouncements()
+    }, [fetchConcessions, checkLatestAnnouncements]))
 
     useEffect(() => {
         if (!user?.id) return
         const ch = supabase.channel('student-updates')
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'concessions', filter: `student_id=eq.${user.id}` }, (p) => {
                 if (p.new && p.old && p.new.status !== p.old.status) {
-                    setToastMsg(p.new.status === 'approved' ? '🎉 Concession APPROVED!' : 'Concession was rejected.')
-                    setShowToast(true)
+                    if (p.new.status === 'approved') {
+                        getNotifiedIds().then((ids) => {
+                            if (!ids.includes(p.new.id)) {
+                                setToastMsg('Your concession request has been approved.')
+                                setShowToast(true)
+                                setNotifiedIds([...ids, p.new.id])
+                            }
+                        })
+                    }
                 }
                 fetchConcessions()
+            })
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events' }, (p) => {
+                if (!p.new?.id) return
+                notifyIfNewEntity(EVENT_NOTIFICATION_KEY, p.new.id, `New event: ${p.new.title || 'Campus event posted'}`)
+            })
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notices' }, (p) => {
+                if (!p.new?.id) return
+                notifyIfNewEntity(NOTICE_NOTIFICATION_KEY, p.new.id, `New notice: ${p.new.title || 'College update posted'}`)
             }).subscribe()
         return () => { supabase.removeChannel(ch) }
-    }, [user?.id])
+    }, [user?.id, fetchConcessions, getNotifiedIds, setNotifiedIds, notifyIfNewEntity])
 
     useEffect(() => {
         if ((route.params as any)?.submitted) {

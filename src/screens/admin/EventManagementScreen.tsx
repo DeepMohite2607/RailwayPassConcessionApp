@@ -17,8 +17,49 @@ export default function EventManagementScreen() {
     // New event form state
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
-    const [imageUrl, setImageUrl] = useState('')
+    const [selectedImageFile, setSelectedImageFile] = useState<any | null>(null)
+    const [selectedImageName, setSelectedImageName] = useState('')
     const [eventDate, setEventDate] = useState(new Date().toISOString().split('T')[0])
+
+    const pickImageFile = () => {
+        if (Platform.OS !== 'web' || typeof document === 'undefined') {
+            Alert.alert('Unsupported', 'File upload is available in admin web portal.')
+            return
+        }
+
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = 'image/*'
+        input.onchange = (e: any) => {
+            const file = e?.target?.files?.[0]
+            if (file) {
+                setSelectedImageFile(file)
+                setSelectedImageName(file.name || 'image')
+            }
+        }
+        input.click()
+    }
+
+    const uploadEventImage = async (file: any) => {
+        const extension = (file?.name?.split('.')?.pop() || 'jpg').toLowerCase()
+        const safeName = String(file?.name || 'event').replace(/[^a-zA-Z0-9._-]/g, '_')
+        const filePath = `events/${Date.now()}-${safeName}.${extension}`
+
+        const { error: uploadError } = await supabase.storage
+            .from('event-images')
+            .upload(filePath, file, {
+                cacheControl: '3600',
+                upsert: false,
+                contentType: file?.type || 'image/jpeg',
+            })
+
+        if (uploadError) {
+            throw new Error(uploadError.message || 'Image upload failed')
+        }
+
+        const { data } = supabase.storage.from('event-images').getPublicUrl(filePath)
+        return data.publicUrl
+    }
 
     const fetchEvents = async () => {
         try {
@@ -50,12 +91,25 @@ export default function EventManagementScreen() {
 
         setLoading(true)
         try {
+            let uploadedImageUrl = 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=800&q=80'
+            if (selectedImageFile) {
+                try {
+                    uploadedImageUrl = await uploadEventImage(selectedImageFile)
+                } catch (uploadError: any) {
+                    console.error('Event image upload failed:', uploadError)
+                    Alert.alert(
+                        'Image Upload Failed',
+                        'Event will be published without uploaded image. Please verify Supabase bucket "event-images" and storage policies.',
+                    )
+                }
+            }
+
             const { error } = await supabase
                 .from('events')
                 .insert({
                     title,
                     description,
-                    image_url: imageUrl || 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=800&q=80',
+                    image_url: uploadedImageUrl,
                     event_date: eventDate || new Date().toISOString()
                 })
 
@@ -64,7 +118,8 @@ export default function EventManagementScreen() {
             Alert.alert('Success', 'Event added successfully')
             setTitle('')
             setDescription('')
-            setImageUrl('')
+            setSelectedImageFile(null)
+            setSelectedImageName('')
             setShowAddForm(false)
             fetchEvents()
         } catch (e: any) {
@@ -182,17 +237,16 @@ export default function EventManagementScreen() {
                                 activeOutlineColor={colors.accent}
                                 textColor={colors.textPrimary}
                             />
-                            <TextInput
-                                label="Image URL"
-                                placeholder="https://example.com/image.jpg"
-                                value={imageUrl}
-                                onChangeText={setImageUrl}
-                                style={styles.input}
-                                mode="outlined"
-                                outlineColor={colors.surfaceLight}
-                                activeOutlineColor={colors.accent}
-                                textColor={colors.textPrimary}
-                            />
+                            <TouchableOpacity
+                                onPress={pickImageFile}
+                                style={[styles.input, styles.filePickerBtn]}
+                                activeOpacity={0.8}
+                            >
+                                <MaterialCommunityIcons name="image-plus" size={18} color={colors.accent} />
+                                <Text style={styles.filePickerText}>
+                                    {selectedImageName ? `Selected: ${selectedImageName}` : 'Upload Event Image'}
+                                </Text>
+                            </TouchableOpacity>
                             <TextInput
                                 label="Event Date (YYYY-MM-DD)"
                                 placeholder="2024-12-31"
@@ -357,6 +411,21 @@ const styles = StyleSheet.create({
     input: {
         marginBottom: spacing.md,
         backgroundColor: colors.surfaceLight,
+    },
+    filePickerBtn: {
+        minHeight: 56,
+        borderRadius: borderRadius.md,
+        borderWidth: 1,
+        borderColor: colors.surfaceLight,
+        paddingHorizontal: spacing.md,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    filePickerText: {
+        marginLeft: spacing.sm,
+        color: colors.textPrimary,
+        fontSize: 13,
+        fontWeight: '600',
     },
     formButtons: {
         flexDirection: 'row',

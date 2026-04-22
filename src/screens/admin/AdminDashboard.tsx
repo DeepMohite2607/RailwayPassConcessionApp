@@ -146,6 +146,68 @@ const styles = StyleSheet.create({
 
     // Dynamic views
     analyticsContainer: { flex: 1 },
+    analyticsCard: {
+        backgroundColor: colors.surface,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
+        marginTop: 16,
+    },
+    analyticsCardTitle: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: colors.textPrimary,
+        marginBottom: 12,
+    },
+    statusBarRow: { marginBottom: 12 },
+    statusBarHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+    statusBarLabel: { fontSize: 13, color: colors.textSecondary, fontWeight: '600' },
+    statusBarValue: { fontSize: 13, color: colors.textPrimary, fontWeight: '700' },
+    statusBarTrack: {
+        width: '100%',
+        height: 10,
+        borderRadius: 6,
+        backgroundColor: colors.surfaceLight,
+        overflow: 'hidden',
+    },
+    statusBarFill: { height: '100%', borderRadius: 6 },
+    monthlyChartWrap: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        height: 180,
+        marginTop: 8,
+    },
+    monthBarCol: {
+        width: '15%',
+        alignItems: 'center',
+    },
+    monthBarCount: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: colors.textSecondary,
+        marginBottom: 6,
+    },
+    monthBarTrack: {
+        width: 24,
+        height: 120,
+        borderRadius: 8,
+        backgroundColor: colors.surfaceLight,
+        justifyContent: 'flex-end',
+        overflow: 'hidden',
+    },
+    monthBarFill: {
+        width: '100%',
+        backgroundColor: colors.primary,
+        borderRadius: 8,
+        minHeight: 4,
+    },
+    monthBarLabel: {
+        marginTop: 8,
+        fontSize: 11,
+        fontWeight: '700',
+        color: colors.textMuted,
+    },
     placeholderCard: {
         backgroundColor: colors.surface, borderRadius: 20, padding: 40,
         alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed',
@@ -159,6 +221,23 @@ const styles = StyleSheet.create({
     settingSubtitle: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
     tabContainer: { flex: 1 },
     inlineFormCard: { backgroundColor: colors.surface, borderRadius: 16, marginBottom: 25, borderWidth: 1, borderColor: colors.border, elevation: 4 },
+    filePickerBtn: {
+        minHeight: 50,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 10,
+        backgroundColor: colors.surfaceLight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+        marginBottom: 10,
+    },
+    filePickerText: {
+        marginLeft: 8,
+        fontSize: 13,
+        fontWeight: '600',
+        color: colors.textPrimary,
+    },
     priorityTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
     priorityTabText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary },
     wholeDayBtn: { height: 50, marginTop: 6, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface },
@@ -231,6 +310,8 @@ export default function AdminDashboard() {
     // Form states for Events/Notices
     const [eventTitle, setEventTitle] = useState('')
     const [eventDesc, setEventDesc] = useState('')
+    const [eventImageFile, setEventImageFile] = useState<any | null>(null)
+    const [eventImageName, setEventImageName] = useState('')
     const [noticeTitle, setNoticeTitle] = useState('')
     const [noticeContent, setNoticeContent] = useState('')
     const [noticePriority, setNoticePriority] = useState('normal')
@@ -764,6 +845,34 @@ export default function AdminDashboard() {
         </View>
     )
 
+    const statusChart = [
+        { label: 'Pending', value: pendingCount, color: colors.warning },
+        { label: 'Approved', value: approvedCount, color: colors.success },
+        { label: 'Rejected', value: rejectedCount, color: colors.error },
+        { label: 'Collected', value: collectedCount, color: colors.primary },
+    ]
+    const maxStatusValue = Math.max(...statusChart.map((item) => item.value), 1)
+
+    const monthlyTrend = (() => {
+        const now = new Date()
+        const months: Array<{ key: string; label: string; count: number }> = []
+        for (let i = 5; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+            const label = d.toLocaleDateString(undefined, { month: 'short' })
+            months.push({ key, label, count: 0 })
+        }
+        concessions.forEach((app) => {
+            const d = new Date(app.created_at)
+            if (isNaN(d.getTime())) return
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+            const month = months.find((m) => m.key === key)
+            if (month) month.count += 1
+        })
+        return months
+    })()
+    const maxMonthlyCount = Math.max(...monthlyTrend.map((item) => item.count), 1)
+
     const renderAnalytics = () => (
         <View style={styles.analyticsContainer}>
             <Text style={styles.sectionTitle}>Dashboard Analytics</Text>
@@ -777,11 +886,40 @@ export default function AdminDashboard() {
                     <Text style={styles.statCount}>{concessions.length > 0 ? ((approvedCount / concessions.length) * 100).toFixed(1) : 0}%</Text>
                 </View>
             </View>
-            {/* Placeholder for deeper analytics */}
-            <View style={styles.placeholderCard}>
-                <MaterialCommunityIcons name="chart-areaspline" size={48} color={colors.primaryLight} />
-                <Text style={styles.placeholderText}>Detailed analytics and graphs will appear here.</Text>
-            </View>
+
+            <Card style={styles.analyticsCard}>
+                <Card.Content>
+                    <Text style={styles.analyticsCardTitle}>Status Distribution</Text>
+                    {statusChart.map((item) => (
+                        <View key={item.label} style={styles.statusBarRow}>
+                            <View style={styles.statusBarHeader}>
+                                <Text style={styles.statusBarLabel}>{item.label}</Text>
+                                <Text style={styles.statusBarValue}>{item.value}</Text>
+                            </View>
+                            <View style={styles.statusBarTrack}>
+                                <View style={[styles.statusBarFill, { backgroundColor: item.color, width: `${(item.value / maxStatusValue) * 100}%` }]} />
+                            </View>
+                        </View>
+                    ))}
+                </Card.Content>
+            </Card>
+
+            <Card style={styles.analyticsCard}>
+                <Card.Content>
+                    <Text style={styles.analyticsCardTitle}>Monthly Requests (Last 6 Months)</Text>
+                    <View style={styles.monthlyChartWrap}>
+                        {monthlyTrend.map((item) => (
+                            <View key={item.key} style={styles.monthBarCol}>
+                                <Text style={styles.monthBarCount}>{item.count}</Text>
+                                <View style={styles.monthBarTrack}>
+                                    <View style={[styles.monthBarFill, { height: `${(item.count / maxMonthlyCount) * 100}%` }]} />
+                                </View>
+                                <Text style={styles.monthBarLabel}>{item.label}</Text>
+                            </View>
+                        ))}
+                    </View>
+                </Card.Content>
+            </Card>
         </View>
     )
 
@@ -792,17 +930,68 @@ export default function AdminDashboard() {
     }
     useEffect(() => { if (activeTab === 'events') fetchEvents() }, [activeTab])
 
+    const pickEventImageFile = () => {
+        if (Platform.OS !== 'web' || typeof document === 'undefined') {
+            Alert.alert('Unsupported', 'File upload is available in admin web portal.')
+            return
+        }
+
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = 'image/*'
+        input.onchange = (e: any) => {
+            const file = e?.target?.files?.[0]
+            if (file) {
+                setEventImageFile(file)
+                setEventImageName(file.name || 'image')
+            }
+        }
+        input.click()
+    }
+
+    const uploadEventImage = async (file: any) => {
+        const extension = (file?.name?.split('.')?.pop() || 'jpg').toLowerCase()
+        const safeName = String(file?.name || 'event').replace(/[^a-zA-Z0-9._-]/g, '_')
+        const filePath = `events/${Date.now()}-${safeName}.${extension}`
+
+        const { error: uploadError } = await supabase.storage
+            .from('event-images')
+            .upload(filePath, file, {
+                cacheControl: '3600',
+                upsert: false,
+                contentType: file?.type || 'image/jpeg',
+            })
+
+        if (uploadError) {
+            throw new Error(uploadError.message || 'Image upload failed')
+        }
+
+        const { data } = supabase.storage.from('event-images').getPublicUrl(filePath)
+        return data.publicUrl
+    }
+
     const handleAddEvent = async () => {
         if (!eventTitle) { Alert.alert('Error', 'Title is required'); return }
         setIsSubmitting(true)
         try {
+            let uploadedImageUrl = 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=800&q=80'
+            if (eventImageFile) {
+                try {
+                    uploadedImageUrl = await uploadEventImage(eventImageFile)
+                } catch (uploadError: any) {
+                    console.error('Event image upload failed:', uploadError)
+                    Alert.alert('Image Upload Failed', 'Event will be published without uploaded image. Please verify Supabase bucket "event-images" and storage policies.')
+                }
+            }
+
             const { error } = await supabase.from('events').insert({
                 title: eventTitle,
                 description: eventDesc,
+                image_url: uploadedImageUrl,
                 event_date: new Date().toISOString()
             })
             if (error) throw error
-            setEventTitle(''); setEventDesc(''); setShowEventForm(false); fetchEvents()
+            setEventTitle(''); setEventDesc(''); setEventImageFile(null); setEventImageName(''); setShowEventForm(false); fetchEvents()
         } catch (e: any) { Alert.alert('Error', e.message) } finally { setIsSubmitting(false) }
     }
 
@@ -854,6 +1043,10 @@ export default function AdminDashboard() {
                     <Card.Content>
                         <TextInput label="Event Title" value={eventTitle} onChangeText={setEventTitle} mode="outlined" style={styles.modalInput} />
                         <TextInput label="Description" value={eventDesc} onChangeText={setEventDesc} mode="outlined" multiline numberOfLines={3} style={styles.modalInput} />
+                        <TouchableOpacity onPress={pickEventImageFile} style={styles.filePickerBtn} activeOpacity={0.85}>
+                            <MaterialCommunityIcons name="image-plus" size={18} color={colors.primary} />
+                            <Text style={styles.filePickerText}>{eventImageName ? `Selected: ${eventImageName}` : 'Upload Event Image'}</Text>
+                        </TouchableOpacity>
                         <Button mode="contained" onPress={handleAddEvent} loading={isSubmitting} disabled={isSubmitting} style={{ marginTop: 10 }}>
                             Publish Event
                         </Button>

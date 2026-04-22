@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react'
-import { View, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Dimensions, Platform, Animated } from 'react-native'
+import { View, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Dimensions, Platform, Animated, Linking, Alert } from 'react-native'
 import { Text } from 'react-native-paper'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
@@ -72,6 +72,17 @@ export default function ProfileScreen() {
         return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)
     }
 
+    const handleHelpSupport = async () => {
+        const supportEmail = 'vppcoe@gmail.com'
+        const mailUrl = `mailto:${supportEmail}?subject=Support%20Request%20-%20PVPPCOE%20Student%20App`
+        const canOpen = await Linking.canOpenURL(mailUrl)
+        if (canOpen) {
+            await Linking.openURL(mailUrl)
+        } else {
+            Alert.alert('Help & Support', `Email us at ${supportEmail}`)
+        }
+    }
+
     return (
         <View style={styles.container}>
             <StatusBar barStyle="light-content" />
@@ -120,7 +131,7 @@ export default function ProfileScreen() {
                     <View style={styles.divider} />
                     <SettingsItem icon="shield-lock" title="Privacy" subtitle="Account security" iconBg={colors.successMuted} iconColor={colors.success} />
                     <View style={styles.divider} />
-                    <SettingsItem icon="help-circle" title="Help & Support" subtitle="FAQ and contact" iconBg={colors.infoMuted} iconColor={colors.info} />
+                    <SettingsItem icon="help-circle" title="Help & Support" subtitle="vppcoe@gmail.com" onPress={handleHelpSupport} iconBg={colors.infoMuted} iconColor={colors.info} />
                 </View>
 
                 <TouchableOpacity style={styles.logoutBtn} onPress={() => signOut()} activeOpacity={0.8}>

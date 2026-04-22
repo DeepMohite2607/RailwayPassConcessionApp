@@ -101,21 +101,21 @@ export default function ConcessionForm() {
         }
     }
 
-    // Auto-format Date: Only allow numbers and auto-insert dashes for YYYY-MM-DD
+    // Auto-format Date: Only allow numbers and auto-insert slashes for DD/MM/YYYY
     const handleDateChange = (text: string) => {
         // Remove everything except numbers
         let clean = text.replace(/[^\d]/g, '')
         
-        // Auto-insert dashes
+        // Auto-insert slashes
         let formatted = clean
-        if (clean.length > 4) {
-            formatted = clean.slice(0, 4) + '-' + clean.slice(4)
+        if (clean.length > 2) {
+            formatted = clean.slice(0, 2) + '/' + clean.slice(2)
         }
-        if (clean.length > 6) {
-            formatted = formatted.slice(0, 7) + '-' + clean.slice(6, 8)
+        if (clean.length > 4) {
+            formatted = formatted.slice(0, 5) + '/' + clean.slice(4, 8)
         }
         
-        // Limit to 10 chars (YYYY-MM-DD)
+        // Limit to 10 chars (DD/MM/YYYY)
         if (formatted.length <= 10) {
             setDateModalValue(formatted)
         }
@@ -125,11 +125,29 @@ export default function ConcessionForm() {
     // Date formatting helpers
     const formatDateDisplay = (dateStr: string) => {
         if (!dateStr) return ''
-        try {
-            const d = new Date(dateStr)
-            if (isNaN(d.getTime())) return dateStr
-            return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-        } catch { return dateStr }
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) return dateStr
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            const [year, month, day] = dateStr.split('-')
+            return `${day}/${month}/${year}`
+        }
+        return dateStr
+    }
+
+    const parseDDMMYYYY = (dateStr: string) => {
+        const match = dateStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+        if (!match) return null
+        const day = Number(match[1])
+        const month = Number(match[2])
+        const year = Number(match[3])
+        const parsed = new Date(year, month - 1, day)
+        if (
+            parsed.getFullYear() !== year ||
+            parsed.getMonth() !== month - 1 ||
+            parsed.getDate() !== day
+        ) {
+            return null
+        }
+        return parsed
     }
 
     const handleDateInput = (type: 'start' | 'end') => {
@@ -146,11 +164,13 @@ export default function ConcessionForm() {
             input.addEventListener('change', (e: any) => {
                 const val = e.target.value
                 if (val) {
+                    const [year, month, day] = val.split('-')
+                    const formatted = `${day}/${month}/${year}`
                     if (type === 'start') {
-                        setLastPassStart(val)
+                        setLastPassStart(formatted)
                         setErrors(prev => ({ ...prev, lastPassStart: '' }))
                     } else {
-                        setLastPassEnd(val)
+                        setLastPassEnd(formatted)
                         setErrors(prev => ({ ...prev, lastPassEnd: '' }))
                     }
                 }
@@ -180,11 +200,11 @@ export default function ConcessionForm() {
             setDateModalVisible(false)
             return
         }
-        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
             // Validate it's a real date
-            const d = new Date(text)
-            if (isNaN(d.getTime())) {
-                Alert.alert('Invalid Date', 'Please enter a valid date in YYYY-MM-DD format')
+            const d = parseDDMMYYYY(text)
+            if (!d) {
+                Alert.alert('Invalid Date', 'Please enter a valid date in DD/MM/YYYY format')
                 return
             }
             if (dateModalType === 'start') {
@@ -196,7 +216,7 @@ export default function ConcessionForm() {
             }
             setDateModalVisible(false)
         } else {
-            Alert.alert('Invalid Format', 'Please enter date in YYYY-MM-DD format\n\nExample: 2025-01-15')
+            Alert.alert('Invalid Format', 'Please enter date in DD/MM/YYYY format\n\nExample: 15/01/2025')
         }
     }
 
@@ -313,6 +333,10 @@ export default function ConcessionForm() {
 
     const formatDateForDB = (dateString: string) => {
         if (!dateString) return null
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
+            const [day, month, year] = dateString.split('/')
+            return `${year}-${month}-${day}`
+        }
         if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return dateString
         const parts = dateString.split(/[\/\-]/)
         if (parts.length === 3 && parts[2].length === 4) {
@@ -333,15 +357,17 @@ export default function ConcessionForm() {
         }
         if (!lastPassStart) {
             newErrors.lastPassStart = 'Start date is required'
-        } else if (!/^\d{4}-\d{2}-\d{2}$/.test(lastPassStart)) {
-            newErrors.lastPassStart = 'Invalid date format'
+        } else if (!/^\d{2}\/\d{2}\/\d{4}$/.test(lastPassStart) || !parseDDMMYYYY(lastPassStart)) {
+            newErrors.lastPassStart = 'Use DD/MM/YYYY format'
         }
         if (!lastPassEnd) {
             newErrors.lastPassEnd = 'End date is required'
-        } else if (!/^\d{4}-\d{2}-\d{2}$/.test(lastPassEnd)) {
-            newErrors.lastPassEnd = 'Invalid date format'
+        } else if (!/^\d{2}\/\d{2}\/\d{4}$/.test(lastPassEnd) || !parseDDMMYYYY(lastPassEnd)) {
+            newErrors.lastPassEnd = 'Use DD/MM/YYYY format'
         }
-        if (lastPassStart && lastPassEnd && lastPassStart > lastPassEnd) {
+        const startDate = parseDDMMYYYY(lastPassStart)
+        const endDate = parseDDMMYYYY(lastPassEnd)
+        if (startDate && endDate && startDate.getTime() > endDate.getTime()) {
             newErrors.lastPassEnd = 'End date must be after start date'
         }
 
@@ -848,11 +874,11 @@ export default function ConcessionForm() {
                                 {dateModalType === 'start' ? 'Start Date' : 'End Date'}
                             </Text>
                         </View>
-                        <Text style={modalStyles.hint}>Enter date in YYYY-MM-DD format</Text>
+                        <Text style={modalStyles.hint}>Enter date in DD/MM/YYYY format</Text>
                         <TextInput
                             value={dateModalValue}
                             onChangeText={handleDateChange}
-                            placeholder="YYYY-MM-DD"
+                            placeholder="DD/MM/YYYY"
                             style={modalStyles.input}
                             mode="outlined"
                             outlineColor={colors.purpleBorder}
