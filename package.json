@@ -6,7 +6,11 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:admin:web": "npx expo export --platform web && node -e \"require('fs').writeFileSync('dist/_redirects','/* /index.html 200\\n')\"",
+    "build:student:android": "npx eas build --platform android --profile student-production",
+    "build:student:apk": "npx eas build --platform android --profile student-preview",
+    "submit:student:android": "npx eas submit --platform android --profile student-production"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
@@ -18,6 +22,7 @@
     "@supabase/supabase-js": "^2.95.3",
     "expo": "~54.0.33",
     "expo-linear-gradient": "~15.0.8",
+    "expo-linking": "^55.0.14",
     "expo-sqlite": "^16.0.10",
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",

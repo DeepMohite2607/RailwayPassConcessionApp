@@ -80,7 +80,34 @@ export default function NoticeManagementScreen() {
         }
     }
 
+    const runDeleteNotice = async (id: string) => {
+        setLoading(true)
+        try {
+            const { error } = await supabase
+                .from('notices')
+                .delete()
+                .eq('id', id)
+
+            if (error) throw error
+
+            Alert.alert('Success', 'Notice deleted successfully')
+            fetchNotices()
+        } catch (e: any) {
+            console.error('Delete notice failed:', e)
+            Alert.alert('Delete failed', e?.message || 'You may not have permission to delete this notice.')
+        } finally {
+            setLoading(false)
+        }
+    }
+
     const handleDeleteNotice = async (id: string) => {
+        if (Platform.OS === 'web') {
+            const confirmed = window.confirm('Are you sure you want to delete this notice?')
+            if (!confirmed) return
+            await runDeleteNotice(id)
+            return
+        }
+
         Alert.alert(
             'Delete Notice',
             'Are you sure you want to delete this notice?',
@@ -89,13 +116,8 @@ export default function NoticeManagementScreen() {
                 {
                     text: 'Delete',
                     style: 'destructive',
-                    onPress: async () => {
-                        const { error } = await supabase
-                            .from('notices')
-                            .delete()
-                            .eq('id', id)
-
-                        if (!error) fetchNotices()
+                    onPress: () => {
+                        runDeleteNotice(id)
                     }
                 }
             ]

@@ -1,0 +1,34 @@
+{
+  "cli": {
+    "version": ">= 16.20.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "student-preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "student"
+      }
+    },
+    "student-production": {
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "student"
+      }
+    }
+  },
+  "submit": {
+    "student-production": {
+      "android": {
+        "track": "internal"
+      }
+    }
+  }
+}

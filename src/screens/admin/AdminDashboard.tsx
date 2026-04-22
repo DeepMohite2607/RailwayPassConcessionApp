@@ -387,12 +387,40 @@ export default function AdminDashboard() {
 
             console.log('Update Payload:', JSON.stringify(updatePayload, null, 2))
 
-            const { error } = await supabase
-                .from('concessions')
-                .update(updatePayload)
-                .eq('id', selectedApp.id)
+            let payloadToSend: any = { ...updatePayload }
+            let lastError: any = null
 
-            if (error) throw error
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const { error } = await supabase
+                    .from('concessions')
+                    .update(payloadToSend)
+                    .eq('id', selectedApp.id)
+
+                if (!error) {
+                    lastError = null
+                    break
+                }
+
+                lastError = error
+                const isMissingColumn = error?.code === 'PGRST204'
+                const missingColumnMatch = typeof error?.message === 'string'
+                    ? error.message.match(/Could not find the '([^']+)' column/)
+                    : null
+                const missingColumn = missingColumnMatch?.[1]
+
+                if (!isMissingColumn || !missingColumn || !(missingColumn in payloadToSend)) {
+                    break
+                }
+
+                // Retry without non-existent columns so approvals still work on older schemas.
+                delete payloadToSend[missingColumn]
+
+                if (actionType === 'approved') {
+                    payloadToSend.remarks = `Approved. Collect from: ${roomNo} at ${timeslot}`
+                }
+            }
+
+            if (lastError) throw lastError
 
             Alert.alert('Success', `Application ${actionType} successfully!`)
             setSelectedApp(null)
@@ -778,6 +806,35 @@ export default function AdminDashboard() {
         } catch (e: any) { Alert.alert('Error', e.message) } finally { setIsSubmitting(false) }
     }
 
+    const handleDeleteEvent = async (id: string) => {
+        const runDelete = async () => {
+            setIsSubmitting(true)
+            try {
+                const { error } = await supabase.from('events').delete().eq('id', id)
+                if (error) throw error
+                Alert.alert('Success', 'Event deleted successfully')
+                fetchEvents()
+            } catch (e: any) {
+                console.error('Delete event failed:', e)
+                Alert.alert('Delete failed', e?.message || 'Could not delete event')
+            } finally {
+                setIsSubmitting(false)
+            }
+        }
+
+        if (Platform.OS === 'web') {
+            const confirmed = window.confirm('Are you sure you want to delete this event?')
+            if (!confirmed) return
+            await runDelete()
+            return
+        }
+
+        Alert.alert('Delete Event', 'Are you sure you want to delete this event?', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: () => { runDelete() } }
+        ])
+    }
+
     const renderEvents = () => (
         <View style={styles.tabContainer}>
             <View style={styles.sectionHeader}>
@@ -809,8 +866,15 @@ export default function AdminDashboard() {
                     <View key={event.id} style={styles.cardWrapper}>
                         <Card style={styles.applicationCard}>
                             <Card.Content>
-                                <Text style={styles.studentName}>{event.title}</Text>
-                                <Text style={styles.appMetadata}>{new Date(event.created_at).toLocaleDateString()}</Text>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <View style={{ flex: 1, paddingRight: 8 }}>
+                                        <Text style={styles.studentName}>{event.title}</Text>
+                                        <Text style={styles.appMetadata}>{new Date(event.created_at).toLocaleDateString()}</Text>
+                                    </View>
+                                    <TouchableOpacity onPress={() => handleDeleteEvent(event.id)}>
+                                        <MaterialCommunityIcons name="delete-outline" size={22} color={colors.error} />
+                                    </TouchableOpacity>
+                                </View>
                                 <Paragraph numberOfLines={2} style={{ marginTop: 10 }}>{event.description}</Paragraph>
                             </Card.Content>
                         </Card>
@@ -839,6 +903,35 @@ export default function AdminDashboard() {
             if (error) throw error
             setNoticeTitle(''); setNoticeContent(''); setShowNoticeForm(false); fetchNotices()
         } catch (e: any) { Alert.alert('Error', e.message) } finally { setIsSubmitting(false) }
+    }
+
+    const handleDeleteNotice = async (id: string) => {
+        const runDelete = async () => {
+            setIsSubmitting(true)
+            try {
+                const { error } = await supabase.from('notices').delete().eq('id', id)
+                if (error) throw error
+                Alert.alert('Success', 'Notice deleted successfully')
+                fetchNotices()
+            } catch (e: any) {
+                console.error('Delete notice failed:', e)
+                Alert.alert('Delete failed', e?.message || 'Could not delete notice')
+            } finally {
+                setIsSubmitting(false)
+            }
+        }
+
+        if (Platform.OS === 'web') {
+            const confirmed = window.confirm('Are you sure you want to delete this notice?')
+            if (!confirmed) return
+            await runDelete()
+            return
+        }
+
+        Alert.alert('Delete Notice', 'Are you sure you want to delete this notice?', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: () => { runDelete() } }
+        ])
     }
 
     const renderNotices = () => (
@@ -879,9 +972,14 @@ export default function AdminDashboard() {
                     <View key={notice.id} style={styles.cardWrapper}>
                         <Card style={styles.applicationCard}>
                             <Card.Content>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-                                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: notice.priority === 'urgent' ? colors.error : notice.priority === 'high' ? colors.warning : colors.success, marginRight: 8 }} />
-                                    <Text style={styles.studentName}>{notice.title}</Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8 }}>
+                                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: notice.priority === 'urgent' ? colors.error : notice.priority === 'high' ? colors.warning : colors.success, marginRight: 8 }} />
+                                        <Text style={styles.studentName}>{notice.title}</Text>
+                                    </View>
+                                    <TouchableOpacity onPress={() => handleDeleteNotice(notice.id)}>
+                                        <MaterialCommunityIcons name="delete-outline" size={22} color={colors.error} />
+                                    </TouchableOpacity>
                                 </View>
                                 <Text style={styles.appMetadata}>{new Date(notice.created_at).toLocaleDateString()}</Text>
                                 <Paragraph numberOfLines={2} style={{ marginTop: 10 }}>{notice.content}</Paragraph>
@@ -1118,4 +1216,4 @@ export default function AdminDashboard() {
     )
 }
 
-
+

@@ -74,7 +74,34 @@ export default function EventManagementScreen() {
         }
     }
 
+    const runDeleteEvent = async (id: string) => {
+        setLoading(true)
+        try {
+            const { error } = await supabase
+                .from('events')
+                .delete()
+                .eq('id', id)
+
+            if (error) throw error
+
+            Alert.alert('Success', 'Event deleted successfully')
+            fetchEvents()
+        } catch (e: any) {
+            console.error('Delete event failed:', e)
+            Alert.alert('Delete failed', e?.message || 'You may not have permission to delete this event.')
+        } finally {
+            setLoading(false)
+        }
+    }
+
     const handleDeleteEvent = async (id: string) => {
+        if (Platform.OS === 'web') {
+            const confirmed = window.confirm('Are you sure you want to delete this event?')
+            if (!confirmed) return
+            await runDeleteEvent(id)
+            return
+        }
+
         Alert.alert(
             'Delete Event',
             'Are you sure you want to delete this event?',
@@ -83,13 +110,8 @@ export default function EventManagementScreen() {
                 {
                     text: 'Delete',
                     style: 'destructive',
-                    onPress: async () => {
-                        const { error } = await supabase
-                            .from('events')
-                            .delete()
-                            .eq('id', id)
-
-                        if (!error) fetchEvents()
+                    onPress: () => {
+                        runDeleteEvent(id)
                     }
                 }
             ]

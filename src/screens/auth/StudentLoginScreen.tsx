@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ToastAndroid } from 'react-native'
+import * as Linking from 'expo-linking'
 import { useAuthStore } from '../../context/useAuthStore'
 import { supabase, isSupabaseConfigured } from '../../services/supabase'
 import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
@@ -58,9 +59,13 @@ export default function StudentLoginScreen() {
                     else Alert.alert('Success', 'Login Successful!')
                 }
             } else {
+                const emailRedirectTo = Linking.createURL('auth/callback')
                 const { data, error } = await supabase.auth.signUp({
                     email, password,
-                    options: { data: { full_name: fullName, roll_number: rollNumber, department, year, home_address: homeAddress, nearest_station: nearestStation } }
+                    options: {
+                        emailRedirectTo,
+                        data: { full_name: fullName, roll_number: rollNumber, department, year, home_address: homeAddress, nearest_station: nearestStation }
+                    }
                 })
                 if (error) { setErrorMsg(error.message); setVisible(true); if (Platform.OS === 'android') ToastAndroid.show(error.message, ToastAndroid.LONG) }
                 else if (data?.user) {

@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { colors, spacing, borderRadius, gradients } from '../../constants/theme'
+import { isStudentVariant } from '../../constants/appVariant'
 
 const { width, height } = Dimensions.get('window')
 
@@ -121,7 +122,7 @@ export default function WelcomeScreen() {
                     </Animated.View>
                 )}
 
-                {Platform.OS === 'web' && (
+                {Platform.OS === 'web' && !isStudentVariant && (
                     <Animated.View style={{ opacity: cardOpacity2, transform: [{ translateY: cardSlide2 }] }}>
                         <TouchableOpacity
                             style={styles.optionCard}

@@ -4,12 +4,14 @@ import { createStackNavigator } from '@react-navigation/stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { View, ActivityIndicator, Text, StyleSheet, Platform } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { supabase } from '../services/supabase'
 import { useAuthStore } from '../context/useAuthStore'
 import { WelcomeScreen, StudentLoginScreen, AdminLoginScreen } from '../screens/auth'
 import { StudentDashboard, ProfileScreen, EditProfileScreen, ConcessionForm, DigitalIDCard, EventsScreen, ConcessionsListScreen, NoticesScreen } from '../screens/student'
 import { AdminDashboard, EventManagementScreen, NoticeManagementScreen } from '../screens/admin'
 import { colors, borderRadius, spacing } from '../constants/theme'
+import { isStudentVariant } from '../constants/appVariant'
 
 const Stack = createStackNavigator()
 const Tab = createBottomTabNavigator()
@@ -29,6 +31,8 @@ const NavigationTheme = {
 }
 
 function StudentTabs() {
+    const insets = useSafeAreaInsets()
+
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
@@ -54,9 +58,10 @@ function StudentTabs() {
                     backgroundColor: colors.surface,
                     borderTopWidth: 1,
                     borderTopColor: colors.border,
-                    height: 70,
-                    paddingBottom: 10,
+                    height: 70 + Math.max(insets.bottom - 4, 0),
+                    paddingBottom: Math.max(insets.bottom, 10),
                     paddingTop: 10,
+                    marginBottom: Platform.OS === 'android' ? 4 : 0,
                     ...(Platform.OS === 'web' ? {
                         boxShadow: '0 -4px 20px rgba(10,22,40,0.06)',
                     } : {
@@ -113,6 +118,13 @@ export default function AppNavigator() {
         )
     }
 
+    const isAdminSession = role === 'admin'
+    if (isStudentVariant && isAdminSession) {
+        supabase.auth.signOut().catch(() => {
+            // Keep app flow stable even if sign out fails transiently.
+        })
+    }
+
     return (
         <NavigationContainer theme={NavigationTheme}>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -120,9 +132,9 @@ export default function AppNavigator() {
                     <>
                         <Stack.Screen name="Welcome" component={WelcomeScreen} />
                         <Stack.Screen name="StudentLogin" component={StudentLoginScreen} />
-                        <Stack.Screen name="AdminLogin" component={AdminLoginScreen} />
+                        {!isStudentVariant && <Stack.Screen name="AdminLogin" component={AdminLoginScreen} />}
                     </>
-                ) : role === 'admin' ? (
+                ) : isAdminSession && !isStudentVariant ? (
                     <>
                         <Stack.Screen name="AdminApp" component={AdminDashboard} />
                         <Stack.Screen name="EventManagement" component={EventManagementScreen} />

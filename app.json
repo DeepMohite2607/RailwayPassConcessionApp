@@ -2,29 +2,37 @@
   "expo": {
     "name": "PVPPCOE&VA",
     "slug": "pvppcoe-va",
+    "scheme": "pvppcoeva",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/mainlogo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
+      "bundleIdentifier": "com.pvppcoeva.studentapp",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.pvppcoeva.studentapp",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/mainlogo.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/mainlogo.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "df7d7358-5b4e-463e-83f8-2e6b5af3bc14"
+      }
     }
   }
 }
